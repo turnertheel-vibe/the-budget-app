@@ -6,7 +6,7 @@
 
 export type LabelSection = 'Expense' | 'Income' | 'Savings' | 'Rewards';
 export type NeedsWants = 'Needs' | 'Wants';
-export type TransactionKind = 'standard' | 'reimbursement' | 'refund' | 'repayment';
+export type TransactionKind = 'standard' | 'reimbursement' | 'refund' | 'repayment' | 'rewards';
 export type TransactionSource = 'manual' | 'receipt' | 'invoice' | 'bank_import' | 'venmo';
 export type AccountType = 'credit' | 'debit';
 export type HouseholdRole = 'owner' | 'member';

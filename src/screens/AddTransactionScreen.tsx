@@ -2,14 +2,12 @@
  * Add Transaction — modal sheet (spec §2.4).
  *
  * Keypad, a single +/− toggle, section control, Most-recent label picker,
- * and "Pay from savings?" yes/no (default No). The transaction kind is
- * app-derived on save by insertTransaction, never user-chosen:
- * - negative on an Expense label + note starting REIMB → reimbursement
- * - negative on an Expense label + note starting REFUND → refund
- * - negative on an Income label → repayment
- * - negative on an Expense label with no prefix → insertTransaction
- *   auto-prefixes "REIMB " to the description (documented assumption,
- *   flagged for Turner to confirm — see the note under the save button).
+ * and "Pay from savings?" yes/no (default No). A negative entry's kind is
+ * chosen on this sheet for Expense labels — Reimbursement, Refund, or Cash
+ * back (saved with a REIMB / REFUND / REWARDS prefix, netting against the
+ * label); a negative on an Income label is a repayment. The choice defaults
+ * to Reimbursement. A note starting with one of the prefixes also sets the
+ * kind, and the prefix is never stacked twice on re-save.
  * A bucket-paid expense is saved in one call — insertTransaction({fundId})
  * writes the linked transaction + movement pair, so the movement carries
  * the transaction_id and is removed if the transaction is deleted.
@@ -36,7 +34,7 @@ import { useTheme } from '../theme';
 import { formatDate, formatMoney, todayIso } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import { getMonth, listAccounts, listLabels, listSavingsFundBalances, listSavingsFunds } from '../lib/queries';
-import { insertTransaction } from '../lib/transactions';
+import { insertTransaction, type ExpenseNegativeKind } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultData, resultError, useHousehold } from '../components/useBudget';
 import { EmptyState, ErrorText, LoadingView, SegControl } from '../components/ui';
@@ -69,6 +67,10 @@ export function AddTransactionScreen() {
     openItem?.openItemAmountCents != null ? String(openItem.openItemAmountCents / 100) : '',
   );
   const [negative, setNegative] = useState(false);
+  // What a negative Expense entry is: Reimbursement (default), Refund, or
+  // Cash back. Only shown while the amount is negative on an Expense label;
+  // a negative on an Income label is always a repayment.
+  const [negativeKind, setNegativeKind] = useState<ExpenseNegativeKind>('reimbursement');
   const [section, setSection] = useState<LabelSection>('Expense');
   const [labelId, setLabelId] = useState('');
   const [labelSearch, setLabelSearch] = useState('');
@@ -327,10 +329,10 @@ export function AddTransactionScreen() {
     setBusy(true);
     setError(null);
     // Description is the note the user typed (or the merchant, or the label).
-    // insertTransaction derives the kind itself (REIMB → reimbursement,
-    // REFUND → refund, income negative → repayment; an unmarked negative
-    // expense entry is auto-prefixed REIMB there) and writes the linked
-    // reimbursement-log row and receipt reference.
+    // insertTransaction saves the chosen negative kind (Reimbursement /
+    // Refund / Cash back) and prefixes the description REIMB / REFUND /
+    // REWARDS; a negative on an Income label is a repayment. It also writes
+    // the linked reimbursement-log row and receipt reference.
     const description = note.trim() || merchant.trim() || selectedLabel.label;
     // One call writes the linked transaction + movement pair when a bucket
     // pays: fundId in the input links the movement to the transaction, so
@@ -348,6 +350,7 @@ export function AddTransactionScreen() {
       source: 'manual',
       receiptRef: receipt.trim() || null,
       fundId: payFromSavings ? fundId : null,
+      kind: negative && section === 'Expense' ? negativeKind : undefined,
     });
     const err = resultError(res);
     if (err) {
@@ -425,9 +428,36 @@ export function AddTransactionScreen() {
       {!isSplit ? (
         <Text style={[styles.hint, { color: tokens.ink2 }]}>
           {negative
-            ? 'Negative entry — the app derives its kind from the label and note on save (REIMB → reimbursement, REFUND → refund, income → repayment).'
+            ? 'Negative entry — pick what it is below. On an income label it is a repayment.'
             : 'Enter the amount, pick a label, save.'}
         </Text>
+      ) : null}
+
+      {negative && section === 'Expense' && !isSplit ? (
+        <View style={{ marginTop: 12 }}>
+          <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>What is this?</Text>
+          <View style={{ marginTop: 6 }}>
+            <SegControl
+              options={['Reimbursement', 'Refund', 'Cash back'] as const}
+              value={
+                negativeKind === 'reimbursement'
+                  ? 'Reimbursement'
+                  : negativeKind === 'refund'
+                    ? 'Refund'
+                    : 'Cash back'
+              }
+              onChange={(v) =>
+                setNegativeKind(
+                  v === 'Reimbursement' ? 'reimbursement' : v === 'Refund' ? 'refund' : 'rewards',
+                )
+              }
+            />
+          </View>
+          <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
+            Saved with a {negativeKind === 'reimbursement' ? 'REIMB' : negativeKind === 'refund' ? 'REFUND' : 'REWARDS'}{' '}
+            prefix — it nets against this label.
+          </Text>
+        </View>
       ) : null}
 
       {openItem?.openItemId ? (
@@ -631,7 +661,7 @@ export function AddTransactionScreen() {
         style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
       />
       <TextInput
-        placeholder={isSplit ? 'Note (optional) — applies to every row in this split' : 'Note (optional) — start with REIMB or REFUND for a negative expense entry'}
+        placeholder={isSplit ? 'Note (optional) — applies to every row in this split' : 'Note (optional) — what is this for?'}
         placeholderTextColor={tokens.ink3}
         value={note}
         onChangeText={setNote}
@@ -682,10 +712,10 @@ export function AddTransactionScreen() {
               : 'Save transaction'}
         </Text>
       </Pressable>
-      {!isSplit ? (
+      {!isSplit && negative && section === 'Expense' ? (
         <Text style={{ color: tokens.ink3, fontSize: 12, lineHeight: 17, marginTop: 8, textAlign: 'center' }}>
-          Assumption to confirm with Turner: a negative expense entry with no REIMB/REFUND note is saved as a
-          reimbursement, with “REIMB ” added to its description.
+          Cash back works like a refund: it is a negative entry on the label the money was spent on, so the
+          label&apos;s total drops by the amount redeemed.
         </Text>
       ) : null}
       <ErrorText message={error} />

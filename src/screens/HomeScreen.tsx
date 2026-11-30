@@ -24,17 +24,19 @@ import {
   listProjections,
   listSavingsMovements,
   listTransactions,
+  listYearlyGoals,
 } from '../lib/queries';
 import { isSpendMovement } from '../lib/savings';
 import {
   computeMonthSummary,
   monthPace,
+  plannedMonthlySavings,
   plannedSplit,
   shiftMonth,
   useHousehold,
 } from '../components/useBudget';
 import { Card, CardTitle, EmptyState, ErrorText, LoadingView, RowButton } from '../components/ui';
-import type { Currency, Label, LabelBudget, Projection, Transaction } from '../lib/types';
+import type { Currency, Label, LabelBudget, Projection, Transaction, YearlyGoal } from '../lib/types';
 
 export function HomeScreen() {
   const { tokens, appearance, setAppearance } = useTheme();
@@ -45,7 +47,7 @@ export function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ReturnType<typeof computeMonthSummary> | null>(null);
   const [monthRow, setMonthRow] = useState<{
-    projected_savings_pct: number | null;
+    id: string;
   } | null>(null);
   const [labelCount, setLabelCount] = useState(0);
   const [accountCount, setAccountCount] = useState(0);
@@ -54,6 +56,7 @@ export function HomeScreen() {
   const [labels, setLabels] = useState<Label[]>([]);
   const [labelBudgets, setLabelBudgets] = useState<LabelBudget[]>([]);
   const [projections, setProjections] = useState<Projection[]>([]);
+  const [goals, setGoals] = useState<YearlyGoal[]>([]);
 
   const load = useCallback(async () => {
     if (!householdId) return;
@@ -81,18 +84,21 @@ export function HomeScreen() {
       setSummary(null);
       setLabelBudgets([]);
       setProjections([]);
+      setGoals([]);
       setReimbCount(0);
       setLoading(false);
       return;
     }
-    const [txRes, projRes, movRes, budRes] = await Promise.all([
+    const [txRes, projRes, movRes, budRes, goalsRes] = await Promise.all([
       listTransactions(householdId, m.id),
       listProjections(householdId, m.id),
       listSavingsMovements(householdId),
       listLabelBudgets(householdId, m.id),
+      listYearlyGoals(householdId, Number(month.slice(0, 4))),
     ]);
     if (txRes.error) setError(txRes.error);
     if (projRes.error) setError(projRes.error);
+    if (goalsRes.error) setError(goalsRes.error);
     const txs: Transaction[] = txRes.data ?? [];
     const projs: Projection[] = projRes.data ?? [];
     const bucketPaid = new Set(
@@ -101,6 +107,7 @@ export function HomeScreen() {
     setSummary(computeMonthSummary(txs, labels, projs, bucketPaid));
     setProjections(projs);
     setLabelBudgets(budRes.data ?? []);
+    setGoals((goalsRes.data ?? []).filter((g) => g.is_active));
     setReimbCount(txs.filter((t) => t.kind === 'reimbursement').length);
     setLoading(false);
   }, [householdId, month]);
@@ -169,8 +176,9 @@ export function HomeScreen() {
 
   const pace = monthPace(month);
   // Planned Needs/Wants/Savings come from the derived split (label budgets
-  // grouped by each label's Needs/Wants flag), never from typed percentages.
-  const split = plannedSplit(labels, labelBudgets, projections, monthRow?.projected_savings_pct ?? null);
+  // grouped by each label's Needs/Wants flag; Savings from the year's goals,
+  // target ÷ 12 each), never from typed percentages.
+  const split = plannedSplit(labels, labelBudgets, projections, plannedMonthlySavings(goals));
   const projected = summary?.projectedIncome ?? 0;
   const plannedNeeds = split.needs;
   const plannedWants = split.wants;

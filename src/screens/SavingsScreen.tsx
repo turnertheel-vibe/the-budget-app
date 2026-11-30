@@ -13,12 +13,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import { dollarsToCents, formatDate, formatMoney, formatMonth, monthKey } from '../lib/money';
 import {
-  getMonth,
   getSavingsPoolBalance,
-  listProjections,
   listSavingsFundBalances,
   listSavingsFunds,
   listSavingsMovements,
+  listYearlyGoals,
 } from '../lib/queries';
 import {
   allocateToBucket,
@@ -29,7 +28,7 @@ import {
   renameSavingsFund,
 } from '../lib/savings';
 import { logAudit } from '../lib/queries';
-import { resultError, useHousehold } from '../components/useBudget';
+import { plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
 import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SplitBar } from '../components/ui';
 import type { SavingsFund, SavingsFundMovement } from '../lib/types';
 
@@ -56,27 +55,23 @@ export function SavingsScreen() {
     if (!hasLoaded.current) setLoading(true);
     setError(null);
     const month = monthKey(new Date());
-    const [poolRes, fundsRes, balRes, movRes, monthRes] = await Promise.all([
+    const [poolRes, fundsRes, balRes, movRes, goalsRes] = await Promise.all([
       getSavingsPoolBalance(householdId),
       listSavingsFunds(householdId),
       listSavingsFundBalances(householdId),
       listSavingsMovements(householdId),
-      getMonth(householdId, month),
+      listYearlyGoals(householdId, Number(month.slice(0, 4))),
     ]);
     if (poolRes.error) setError(poolRes.error);
     if (fundsRes.error) setError(fundsRes.error);
+    if (goalsRes.error) setError(goalsRes.error);
     setPoolCents(poolRes.data?.pool_cents ?? 0);
     setFunds((fundsRes.data ?? []).filter((f) => f.is_active));
     setBalances(new Map((balRes.data ?? []).map((b) => [b.fund_id, b.balance_cents])));
     setMovements(movRes.data ?? []);
-    const m = monthRes.data;
-    if (m) {
-      const projRes = await listProjections(householdId, m.id);
-      const projected = (projRes.data ?? []).reduce((s, p) => s + p.projected_cents, 0);
-      setPlannedSavings(Math.round((projected * (m.projected_savings_pct ?? 0)) / 100));
-    } else {
-      setPlannedSavings(0);
-    }
+    // Planned saving comes from this year's goals (each target ÷ 12), the
+    // same figure the Plan and Home split show — never a stored percentage.
+    setPlannedSavings(plannedMonthlySavings((goalsRes.data ?? []).filter((g) => g.is_active)));
     hasLoaded.current = true;
     setLoading(false);
   }, [householdId]);

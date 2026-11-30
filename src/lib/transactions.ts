@@ -1,16 +1,19 @@
 /**
- * Transaction kind derivation (spec §2.4, schema v3 D7).
+ * Transaction kind derivation (spec §2.4, schema v3 D7, v4 D9).
  *
- * The user sees ONE +/− toggle and never picks a negative type. The app
- * derives `transactions.kind` on save:
+ * The user sees ONE +/− toggle and, for a negative Expense entry, a small
+ * choice of what it is: Reimbursement, Refund, or Cash back. The app saves
+ * the kind and prefixes the description (REIMB / REFUND / REWARDS):
  * - negative on an Expense label + note starting REIMB → 'reimbursement'
- *   (also writes a reimbursement_log row at the gross amount; refunds excluded)
+ *   (also writes a reimbursement_log row at the gross amount; refunds and
+ *   cash back excluded)
  * - negative on an Expense label + note starting REFUND → 'refund'
+ * - negative on an Expense label + note starting REWARDS → 'rewards'
+ *   (cash back redeemed against that expense, e.g. Discover rewards used
+ *   against a home-project purchase — the negative nets against the label)
  * - negative on an Income label → 'repayment' (reduces income)
- * - negative on an Expense label otherwise → plain negative correction.
- *   NOTE: the v3 DB check only allows 'standard' | 'reimbursement' |
- *   'refund' | 'repayment', so a plain correction has NO dedicated kind in
- *   v3 — callers must not invent one. See deriveNegativeKind below.
+ * - negative on an Expense label otherwise → 'reimbursement' by default,
+ *   with "REIMB " prepended (the Add sheet defaults its choice there).
  * - positive → 'standard'.
  *
  * The DB enforces the sign per kind: standard rows are > 0, the negative
@@ -19,16 +22,33 @@
  */
 import type { LabelSection, TransactionKind } from './types';
 
+/** Description prefix per negative kind (repayment has none). */
+export const NEGATIVE_KIND_PREFIX: Record<string, string | null> = {
+  reimbursement: 'REIMB',
+  refund: 'REFUND',
+  rewards: 'REWARDS',
+  repayment: null,
+};
+
+/** The expense-negative kinds the Add sheet lets the user choose between. */
+export const EXPENSE_NEGATIVE_KINDS = ['reimbursement', 'refund', 'rewards'] as const;
+export type ExpenseNegativeKind = (typeof EXPENSE_NEGATIVE_KINDS)[number];
+
 export function isNegativeKind(kind: TransactionKind): boolean {
-  return kind === 'reimbursement' || kind === 'refund' || kind === 'repayment';
+  return kind === 'reimbursement' || kind === 'refund' || kind === 'repayment' || kind === 'rewards';
+}
+
+/** Strip a leading REIMB / REFUND / REWARDS prefix (case-insensitive). */
+function stripNegativePrefix(description: string): string {
+  return description.replace(/^(REIMB|REFUND|REWARDS)\s+/i, '').trim();
 }
 
 /**
  * Derive the kind for a negative entry from the label's section and the note.
  * Returns null for a plain negative correction on an Expense label with no
- * REIMB/REFUND marker — v3 has no kind for that case, so the screens agent
- * must decide the UX (e.g. require a REIMB/REFUND note, or store it as a
- * positive offset). Do not silently map it to 'reimbursement'.
+ * REIMB/REFUND/REWARDS marker — the caller decides the fallback (the Add
+ * sheet defaults to reimbursement). Do not silently map it to 'reimbursement'
+ * here.
  */
 export function deriveNegativeKind(
   section: LabelSection,
@@ -39,19 +59,31 @@ export function deriveNegativeKind(
   if (section === 'Expense') {
     if (trimmed.startsWith('REIMB')) return 'reimbursement';
     if (trimmed.startsWith('REFUND')) return 'refund';
+    if (trimmed.startsWith('REWARDS')) return 'rewards';
     return null;
   }
   return null;
 }
 
-/** Full derivation for a save: positive → standard; negative → derived kind (may be null). */
+/**
+ * Full derivation for a save: positive → standard; negative → the kind, in
+ * precedence order: the caller's explicit choice (the Add sheet's selector),
+ * the note's prefix marker, the fallback kind (an edit keeps the row's
+ * existing kind), else reimbursement.
+ */
 export function deriveTransactionKind(
   section: LabelSection,
   amountCents: number,
   note: string,
+  explicitKind?: TransactionKind,
+  fallbackKind?: TransactionKind,
 ): TransactionKind | null {
   if (amountCents >= 0) return 'standard';
-  return deriveNegativeKind(section, note);
+  if (section === 'Income') return 'repayment';
+  if (explicitKind && (EXPENSE_NEGATIVE_KINDS as readonly string[]).includes(explicitKind)) {
+    return explicitKind;
+  }
+  return deriveNegativeKind(section, note) ?? fallbackKind ?? 'reimbursement';
 }
 
 /* ==========================================================================
@@ -175,23 +207,28 @@ async function fetchTransactionWithJoins(id: string): Promise<Transaction | null
 }
 
 /**
- * Resolve the kind for a save, applying the documented auto-prefix rule:
- * a negative on an Expense label with no REIMB/REFUND marker is stored as
- * a reimbursement with "REIMB " prepended to the description.
- * ASSUMPTION — flagged for Turner to confirm: the v3 check has no kind for
- * a plain negative correction, so the app must not write one. If Turner
- * wants plain negative corrections, the schema needs a kind for them.
+ * Resolve the kind and description for a save, applying the prefix rule:
+ * a negative on an Expense label gets its kind's prefix (REIMB / REFUND /
+ * REWARDS) — an existing prefix is stripped first, so re-saving never
+ * stacks them. Precedence: the caller's explicit choice, the note's marker,
+ * the fallback kind (an edit keeps the row's existing kind), else
+ * reimbursement. The old "unmarked negative → auto-prefix REIMB" behavior
+ * is now the Add sheet's default choice, not a silent assumption.
  */
 function resolveKindAndDescription(
   section: LabelSection,
   amountCents: number,
   description: string,
+  explicitKind?: TransactionKind,
+  fallbackKind?: TransactionKind,
 ): { kind: TransactionKind; description: string } {
   if (amountCents > 0) return { kind: 'standard', description };
-  const derived = deriveNegativeKind(section, description);
-  if (derived) return { kind: derived, description };
-  // Expense negative, no marker → auto-prefix REIMB (see note above).
-  return { kind: 'reimbursement', description: `REIMB ${description}` };
+  const kind = deriveTransactionKind(section, amountCents, description, explicitKind, fallbackKind);
+  if (!kind || kind === 'standard') return { kind: 'reimbursement', description };
+  const prefix = NEGATIVE_KIND_PREFIX[kind];
+  if (!prefix) return { kind, description };
+  const base = stripNegativePrefix(description);
+  return { kind, description: `${prefix} ${base}`.trim() };
 }
 
 async function writeReimbursementLogRow(input: {
@@ -277,13 +314,18 @@ export async function insertTransaction(
     if (!account) return txErr('Account not found.');
   }
 
-  const derived = resolveKindAndDescription(label.section, input.amountCents, description);
-  // A caller-supplied kind (screens derive it first) wins, but must agree with the sign.
-  const kind = input.kind ?? derived.kind;
-  const finalDescription = input.kind ? description : derived.description;
+  const derived = resolveKindAndDescription(
+    label.section,
+    input.amountCents,
+    description,
+    input.kind ?? undefined,
+  );
+  // A caller-supplied kind (the Add sheet's selector) wins, but must agree with the sign.
+  const kind = derived.kind;
+  const finalDescription = derived.description;
   if (input.kind) {
-    const signOk = (kind === 'standard') === (input.amountCents > 0);
-    if (!signOk) return txErr(`Kind '${kind}' does not match the amount's sign.`);
+    const signOk = (input.kind === 'standard') === (input.amountCents > 0);
+    if (!signOk) return txErr(`Kind '${input.kind}' does not match the amount's sign.`);
   }
 
   // Month: a month row id wins when given; otherwise create/ensure the row by month key.
@@ -434,10 +476,14 @@ export async function updateTransaction(
   const newLabelId = patch.labelId ?? existing.label_id;
   const label = await fetchLabel(householdId, newLabelId);
   if (!label) return txErr('Label not found.');
+  // An edit keeps the row's existing negative kind unless the new
+  // description starts with a different marker (REIMB / REFUND / REWARDS).
   const { kind: newKind, description: finalDescription } = resolveKindAndDescription(
     label.section,
     newAmount,
     newDescription,
+    undefined,
+    existing.kind !== 'standard' ? existing.kind : undefined,
   );
   if (patch.fundId && label.section !== 'Expense') {
     return txErr('Pay-from-savings is only for Expense entries.');

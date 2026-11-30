@@ -23,6 +23,7 @@ import type {
   LabelBudget,
   Projection,
   Transaction,
+  YearlyGoal,
 } from '../lib/types';
 
 export interface HouseholdContext {
@@ -179,9 +180,10 @@ export function computeMonthSummary(
  * The planned split, derived bottom-up — never typed in as percentages.
  * Needs and Wants are the sums of the month's per-label budgets, grouped by
  * each label's Needs/Wants flag (a label with no flag counts as a Want, the
- * creation default). Savings is the stored savings target for the month
- * (months.projected_savings_pct); anything left over is Unallocated. Home,
- * Plan and Year all read this so the plan never disagrees with itself.
+ * creation default). Savings is the month's planned saving from the year's
+ * goals (each goal's target ÷ 12, summed — see plannedMonthlySavings);
+ * anything left over is Unallocated. Home, Plan and Year all read this so
+ * the plan never disagrees with itself.
  */
 export interface PlannedSplit {
   projected: number;
@@ -191,11 +193,22 @@ export interface PlannedSplit {
   unallocated: number;
 }
 
+/** Monthly amount one yearly goal plans: its target ÷ 12, rounded. Goals with no target plan $0. */
+export function monthlyGoalAmount(g: YearlyGoal): number {
+  if (!g.is_active || g.target_cents == null || g.target_cents <= 0) return 0;
+  return Math.round(g.target_cents / 12);
+}
+
+/** Planned saving per month from the year's goals: each goal's target ÷ 12, summed. */
+export function plannedMonthlySavings(goals: YearlyGoal[]): number {
+  return goals.reduce((s, g) => s + monthlyGoalAmount(g), 0);
+}
+
 export function plannedSplit(
   labels: Label[],
   budgets: LabelBudget[],
   projections: Projection[],
-  savingsPct: number | null,
+  savingsCents: number,
 ): PlannedSplit {
   const labelById = new Map(labels.map((l) => [l.id, l]));
   let needs = 0;
@@ -207,8 +220,7 @@ export function plannedSplit(
     else wants += b.planned_cents;
   }
   const projected = projections.reduce((s, p) => s + p.projected_cents, 0);
-  const savings = Math.round((projected * (savingsPct ?? 0)) / 100);
-  return { projected, needs, wants, savings, unallocated: projected - needs - wants - savings };
+  return { projected, needs, wants, savings: savingsCents, unallocated: projected - needs - wants - savingsCents };
 }
 
 /** Extract the error string from a data-layer result ({ data, error } or void). */

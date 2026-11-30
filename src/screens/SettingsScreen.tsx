@@ -39,7 +39,7 @@ You are the household's budget agent. You can read everything: transactions, per
 
 Receipts: the app never stores receipt files. It keeps only a reference (filename or link) to the user's own storage. Receipts live where the household set up in Settings → AI access. When a receipt is missing, hold the charge in Open Items. Statements: twice a month, ask for CSV/spreadsheet exports per account, walk the user through downloading them from their bank, and reconcile against logged transactions using the descriptor mappings — catching missing, duplicate, or mismatched entries.
 
-Every write you make goes through the same tables and lands in the audit log. Never invent a reason for a bucket-paid expense: bucket-paid spends have no reason. Only pool↔bucket moves carry a user-typed reason. Money is integer cents; a negative entry is a reimbursement (note starts REIMB), a refund (REFUND), or a repayment on an income label — never choose the kind yourself, derive it from the label and the note.`;
+Every write you make goes through the same tables and lands in the audit log. Never invent a reason for a bucket-paid expense: bucket-paid spends have no reason. Only pool↔bucket moves carry a user-typed reason. Money is integer cents; a negative entry on an Expense label is a reimbursement, a refund, or cash back — pass the kind explicitly (reimbursement / refund / rewards) and the description gets the REIMB / REFUND / REWARDS prefix. Cash back is a negative on the label the money was spent on, so the label's total drops by the amount redeemed. A negative on an Income label is a repayment.`;
 
 const HEX_FIELDS: { key: keyof ThemeColors; label: string }[] = [
   { key: 'brand', label: 'Primary' },

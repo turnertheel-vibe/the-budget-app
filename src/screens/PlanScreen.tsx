@@ -15,12 +15,13 @@ import {
   listLabels,
   listProjections,
   listTransactions,
+  listYearlyGoals,
 } from '../lib/queries';
 import { deleteProjection, upsertLabelBudget, upsertProjection } from '../lib/plan';
 import { setLabelNeedsWants } from '../lib/reference';
-import { plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
+import { plannedMonthlySavings, plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
 import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl, SplitBar } from '../components/ui';
-import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction } from '../lib/types';
+import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction, YearlyGoal } from '../lib/types';
 
 export function PlanScreen() {
   const { tokens } = useTheme();
@@ -36,6 +37,7 @@ export function PlanScreen() {
   const [projections, setProjections] = useState<Projection[]>([]);
   const [labels, setLabels] = useState<Label[]>([]);
   const [budgets, setBudgets] = useState<LabelBudget[]>([]);
+  const [goals, setGoals] = useState<YearlyGoal[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [search, setSearch] = useState('');
   // Budget-by-label accordion: tapping a label row expands it in place so
@@ -66,20 +68,24 @@ export function PlanScreen() {
     setLabels(labelsRes.data ?? []);
     if (labelsRes.error) setError(labelsRes.error);
     if (m) {
-      const [projRes, budRes, txRes] = await Promise.all([
+      const [projRes, budRes, txRes, goalsRes] = await Promise.all([
         listProjections(householdId, m.id),
         listLabelBudgets(householdId, m.id),
         listTransactions(householdId, m.id),
+        listYearlyGoals(householdId, Number(month.slice(0, 4))),
       ]);
       setProjections(projRes.data ?? []);
       setBudgets(budRes.data ?? []);
       setTransactions(txRes.data ?? []);
+      setGoals((goalsRes.data ?? []).filter((g) => g.is_active));
       if (projRes.error) setError(projRes.error);
       if (budRes.error) setError(budRes.error);
+      if (goalsRes.error) setError(goalsRes.error);
     } else {
       setProjections([]);
       setBudgets([]);
       setTransactions([]);
+      setGoals([]);
     }
     hasLoaded.current = true;
     setLoading(false);
@@ -95,10 +101,11 @@ export function PlanScreen() {
 
   // The split is derived, never typed in: Needs and Wants are the month's
   // per-label budgets grouped by each label's Needs/Wants flag; Savings is
-  // the stored savings target; the rest is Unallocated.
+  // the month's planned saving from this year's goals (target ÷ 12 each);
+  // the rest is Unallocated.
   const split = useMemo(
-    () => plannedSplit(labels, budgets, projections, monthRow?.projected_savings_pct ?? null),
-    [labels, budgets, projections, monthRow],
+    () => plannedSplit(labels, budgets, projections, plannedMonthlySavings(goals)),
+    [labels, budgets, projections, goals],
   );
   // Derived percentages are floating-point sums, so round them to 1 decimal
   // for display.
@@ -329,7 +336,8 @@ export function PlanScreen() {
             ) : null}
           </View>
           <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-            From your label budgets below — tap a label to change its amount or set it as a Need or a Want.
+            Needs and Wants come from your label budgets below — tap a label to change its amount or set it as a
+            Need or a Want. Savings comes from your yearly goals on the Year tab, each target ÷ 12.
           </Text>
         </Card>
       ) : null}

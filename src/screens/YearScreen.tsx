@@ -28,7 +28,7 @@ import {
 import { logAudit, upsertYearlyGoal } from '../lib/queries';
 import { deleteYearlyGoal } from '../lib/plan';
 import { getMonth } from '../lib/queries';
-import { computeMonthSummary, monthPace, resultError, useHousehold } from '../components/useBudget';
+import { computeMonthSummary, monthPace, monthlyGoalAmount, plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
 import { isSpendMovement } from '../lib/savings';
 import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl } from '../components/ui';
 import type { Label, SavingsFund, YearlyGoal } from '../lib/types';
@@ -222,6 +222,9 @@ export function YearScreen() {
     const now = new Date();
     return now.getMonth() === 0 ? now.getFullYear() : now.getFullYear() + 1;
   }, []);
+  // What these goals plan each month (each target ÷ 12) — the same figure
+  // the Plan and Home split show as planned savings.
+  const goalsMonthly = useMemo(() => plannedMonthlySavings(goals), [goals]);
   const reminderDone = goals.some((g) => g.year === reminderTargetYear);
   const reminderTiming = prefs?.january_reminder_timing ?? 'Jan 1';
   const reminderLabel =
@@ -389,6 +392,11 @@ export function YearScreen() {
 
       <Card>
         <CardTitle title="Yearly goals" />
+        {goals.length > 0 ? (
+          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2 }}>
+            These goals plan {formatMoney(goalsMonthly, currency)} of saving each month.
+          </Text>
+        ) : null}
         {goals.length === 0 ? (
           <EmptyState
             title="No goals yet"
@@ -413,6 +421,7 @@ export function YearScreen() {
                   <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>
                     {g.year} · {formatMoney(saved, currency)} saved · {Math.round(pct * 100)}%
                     {yearPace > 0 && g.target_cents ? ` · pace ${Math.round(yearPace * 100)}% through the year` : ''}
+                    {g.target_cents ? ` · ${formatMoney(monthlyGoalAmount(g), currency)}/mo` : ''}
                   </Text>
                   {reached ? (
                     <Text style={{ color: tokens.brand, fontSize: 12, fontWeight: '800' }}>Goal reached</Text>

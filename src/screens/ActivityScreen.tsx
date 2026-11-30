@@ -455,7 +455,7 @@ function TransactionSheet({
         <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
           {formatDate(transaction.txn_date, dateFormat)} · {transaction.label?.label ?? 'No label'} ·{' '}
           {formatMoney(transaction.amount_cents, currency)}
-          {transaction.amount_cents < 0 ? ' · Negative — the kind is derived, never chosen' : ''}
+          {transaction.amount_cents < 0 ? ' · Negative — Reimbursement, Refund, or Cash back on an expense label; Repayment on an income label' : ''}
         </Text>
 
         <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Description</Text>
