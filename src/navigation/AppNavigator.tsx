@@ -57,10 +57,15 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 function AddTabButton(props: BottomTabBarButtonProps) {
   const { tokens } = useTheme();
   const navigation = useNavigation<RootStackNavigation>();
+  // The tab bar hands the button an `href` for the Add tab (/Main/Add). On
+  // web that turns the Pressable into an <a>, and the browser follows the
+  // link after onPress fires — wiping out the modal and landing on Home
+  // (the Add tab's component). Drop it: this button only opens the sheet.
+  const { href: _href, ...rest } = props as BottomTabBarButtonProps & { href?: string };
   return (
     <View style={styles.addWrap}>
       <Pressable
-        {...props}
+        {...rest}
         accessibilityRole="button"
         accessibilityLabel="Add transaction"
         onPress={() => navigation.navigate('AddTransaction')}
