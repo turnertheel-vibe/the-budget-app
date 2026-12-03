@@ -209,7 +209,7 @@ export function ActivityScreen() {
                   {item.source ? ` · ${item.source}` : ''}
                 </Text>
               </View>
-              <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700' }}>
+              <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                 {item.amount_cents != null ? formatMoney(item.amount_cents, currency) : '—'}
               </Text>
               <Pressable onPress={() => splitItem(item)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
@@ -347,7 +347,7 @@ function TransactionRow({
           ) : null}
         </View>
       </View>
-      <Text style={{ color: negative ? tokens.danger : tokens.ink, fontSize: 14.5, fontWeight: '700' }}>
+      <Text style={{ color: negative ? tokens.danger : tokens.ink, fontSize: 14.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
         {formatMoney(t.amount_cents, currency)}
       </Text>
     </Pressable>
@@ -452,7 +452,7 @@ function TransactionSheet({
     <Modal visible={!!transaction} animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.sheet}>
         <Text style={[styles.sheetTitle, { color: tokens.ink }]}>Transaction</Text>
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
+        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
           {formatDate(transaction.txn_date, dateFormat)} · {transaction.label?.label ?? 'No label'} ·{' '}
           {formatMoney(transaction.amount_cents, currency)}
           {transaction.amount_cents < 0 ? ' · Negative — Reimbursement, Refund, or Cash back on an expense label; Repayment on an income label' : ''}

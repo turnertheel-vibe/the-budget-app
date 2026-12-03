@@ -465,10 +465,10 @@ export function AddTransactionScreen() {
           <Text style={{ color: tokens.ink, fontSize: 13.5, fontWeight: '700' }}>
             Splitting a parked charge — {openItem.openItemDescription ?? 'Parked charge'}
           </Text>
-          <Text style={{ color: tokens.ink, fontSize: 26, fontWeight: '800', marginTop: 6 }}>
+          <Text style={{ color: tokens.ink, fontSize: 26, fontWeight: '800', marginTop: 6, fontVariant: ['tabular-nums'] }}>
             {splitLeft > 0 ? `${formatMoney(splitLeft, currency)} left` : 'Fully split'}
           </Text>
-          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2 }}>
+          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
             {formatMoney(splitTotal, currency)} of {formatMoney(splitTarget, currency)} categorised
           </Text>
           {splitRows.length > 0 ? (
@@ -482,7 +482,7 @@ export function AddTransactionScreen() {
                     {row.label}
                     {row.fundName ? ` · from ${row.fundName}` : ''}
                   </Text>
-                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', marginRight: 10 }}>
+                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', marginRight: 10, fontVariant: ['tabular-nums'] }}>
                     {formatMoney(row.cents, currency)}
                   </Text>
                   <Pressable
@@ -552,7 +552,7 @@ export function AddTransactionScreen() {
             </Text>
           </Pressable>
           {!!selectedLabel && cents > splitLeft ? (
-            <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8 }}>
+            <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
               That is more than the {formatMoney(splitLeft, currency)} left to split — lower the amount first.
             </Text>
           ) : null}
@@ -637,14 +637,14 @@ export function AddTransactionScreen() {
                     <Text style={{ color: fundId === f.id ? tokens.brand : tokens.ink, fontWeight: '600', flex: 1 }}>
                       {f.name}
                     </Text>
-                    <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600' }}>
+                    <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
                       {formatMoney(fundBalances.get(f.id) ?? 0, currency)}
                     </Text>
                   </Pressable>
                 ))
               )}
               {bucketShort ? (
-                <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8 }}>
+                <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
                   That bucket holds {formatMoney(fundBalance, currency)} — less than this expense.
                 </Text>
               ) : null}
@@ -740,7 +740,7 @@ function LabelRow({ label, selected, onPress }: { label: Label; selected: boolea
 }
 
 const styles = StyleSheet.create({
-  amount: { fontSize: 40, fontWeight: '800', letterSpacing: -0.5 },
+  amount: { fontSize: 40, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   amountRow: { alignItems: 'center', flexDirection: 'row', gap: 16, justifyContent: 'center', marginTop: 8 },
   bucketRow: { borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 10, marginTop: 6, paddingHorizontal: 12, paddingVertical: 10 },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
   labelRow: { borderRadius: 10, borderWidth: 1, flexDirection: 'row', marginTop: 6, paddingHorizontal: 12, paddingVertical: 10 },
   navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
   saveButton: { alignItems: 'center', borderRadius: 12, marginTop: 14, paddingVertical: 14 },
-  saveText: { fontSize: 16, fontWeight: '700' },
+  saveText: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   savingsBox: { borderRadius: 12, borderWidth: 1, marginTop: 12, padding: 12 },
   savingsLabel: { fontSize: 15, fontWeight: '700' },
   savingsTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

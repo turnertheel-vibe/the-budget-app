@@ -1,6 +1,9 @@
 /**
  * Shared screen UI — cards, bars, controls. All colors come from the theme
  * tokens; nothing here hardcodes a household, label, or dollar amount.
+ *
+ * Amounts use tabular figures (fontVariant: ['tabular-nums']) so columns
+ * of money line up — the same variant is on the amount styles in each screen.
  */
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +23,7 @@ export function CardTitle({ title, right }: { title: string; right?: string }) {
   return (
     <View style={styles.cardTitle}>
       <Text style={[styles.cardTitleText, { color: tokens.ink }]}>{title}</Text>
-      {right ? <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>{right}</Text> : null}
+      {right ? <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
     </View>
   );
 }
@@ -155,7 +158,7 @@ export function RowButton({
         ) : null}
       </View>
       {right ? (
-        <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', marginLeft: 8 }}>{right}</Text>
+        <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', marginLeft: 8, fontVariant: ['tabular-nums'] }}>{right}</Text>
       ) : null}
       {onPress ? <Text style={{ color: tokens.ink3, fontSize: 16, marginLeft: 6 }}>›</Text> : null}
     </Pressable>

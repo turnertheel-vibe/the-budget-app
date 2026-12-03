@@ -241,7 +241,7 @@ export function PlanScreen() {
                   style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]}
                 />
               ) : (
-                <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2 }}>
+                <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
                   {formatMoney(p.projected_cents, currency)} projected
                 </Text>
               )}
@@ -320,17 +320,17 @@ export function PlanScreen() {
             ]}
           />
           <View style={styles.legend}>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>
+            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
               Needs {formatMoney(split.needs, currency)} · {splitPct(split.needs)}%
             </Text>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>
+            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
               Wants {formatMoney(split.wants, currency)} · {splitPct(split.wants)}%
             </Text>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>
+            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
               Savings {formatMoney(split.savings, currency)} · {splitPct(split.savings)}%
             </Text>
             {split.unallocated !== 0 ? (
-              <Text style={{ color: split.unallocated < 0 ? tokens.danger : tokens.ink2, fontSize: 12.5 }}>
+              <Text style={{ color: split.unallocated < 0 ? tokens.danger : tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
                 Unallocated {formatMoney(split.unallocated, currency)} · {splitPct(split.unallocated)}%
               </Text>
             ) : null}
@@ -361,7 +361,7 @@ export function PlanScreen() {
         ) : (
           grouped.map(([category, rows]) => (
             <View key={category}>
-              <Text style={[styles.groupLabel, { color: tokens.ink2 }]}>
+              <Text style={[styles.groupLabel, { color: tokens.ink2, fontVariant: ['tabular-nums'] }]}>
                 {category} · {formatMoney(rows.reduce((s, l) => s + (budgetByLabel.get(l.id)?.planned_cents ?? 0), 0), currency)} planned
               </Text>
               {rows.map((l) => {
@@ -377,7 +377,7 @@ export function PlanScreen() {
                     >
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>{l.label}</Text>
-                        <Text style={{ color: over ? tokens.danger : tokens.ink2, fontSize: 12.5, marginTop: 2 }}>
+                        <Text style={{ color: over ? tokens.danger : tokens.ink2, fontSize: 12.5, marginTop: 2, fontVariant: ['tabular-nums'] }}>
                           {formatMoney(spent, currency)} spent of {formatMoney(planned, currency)}
                           {over ? ' · over budget' : ''}
                           {planned > 0 ? ` · ${formatMoney(Math.max(0, planned - spent), currency)} left` : ''}
@@ -472,7 +472,7 @@ function LabelBudgetEditor({
 
   return (
     <View style={{ marginTop: 10 }}>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
+      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
         {formatMoney(spent, currency)} spent this month · {label.category}
       </Text>
       <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Need or want?</Text>
@@ -497,7 +497,7 @@ function LabelBudgetEditor({
             <Text style={{ color: tokens.ink, fontSize: 14, flex: 1 }} numberOfLines={1}>
               {t.merchant || t.description}
             </Text>
-            <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{formatMoney(t.amount_cents, currency)}</Text>
+            <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{formatMoney(t.amount_cents, currency)}</Text>
           </View>
         ))
       )}

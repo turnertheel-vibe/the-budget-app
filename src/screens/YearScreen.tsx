@@ -353,7 +353,7 @@ export function YearScreen() {
             <YearRow label="Needs" value={annual.needs} currency={currency} tokens={tokens} />
             <YearRow label="Wants" value={annual.wants} currency={currency} tokens={tokens} />
             <YearRow label="Savings" value={annual.savings} currency={currency} tokens={tokens} />
-            <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 10 }}>
+            <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 10, fontVariant: ['tabular-nums'] }}>
               Actually saved so far: {formatMoney(savedSoFar, currency)} (pool + all buckets — the same total
               as the Savings tab)
             </Text>
@@ -377,7 +377,7 @@ export function YearScreen() {
                   {m}
                   {isCurrent ? ' · now' : ''}
                 </Text>
-                <Text style={{ color: tokens.ink2, fontSize: 12, marginTop: 4 }}>
+                <Text style={{ color: tokens.ink2, fontSize: 12, marginTop: 4, fontVariant: ['tabular-nums'] }}>
                   {monthHasData[i] && monthOut[i] != null
                     ? formatMoney(monthOut[i] as number, currency)
                     : isCurrent
@@ -393,7 +393,7 @@ export function YearScreen() {
       <Card>
         <CardTitle title="Yearly goals" />
         {goals.length > 0 ? (
-          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2 }}>
+          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
             These goals plan {formatMoney(goalsMonthly, currency)} of saving each month.
           </Text>
         ) : null}
@@ -412,13 +412,13 @@ export function YearScreen() {
               <View key={g.id} style={[styles.goalRow, { borderTopColor: tokens.line }]}>
                 <View style={styles.goalTop}>
                   <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700', flex: 1 }}>{g.goal}</Text>
-                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700' }}>
+                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                     {g.target_cents != null ? formatMoney(g.target_cents, currency) : 'No target'}
                   </Text>
                 </View>
                 <Bar fill={pct} color={tokens.brand} />
                 <View style={styles.goalFoot}>
-                  <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>
+                  <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
                     {g.year} · {formatMoney(saved, currency)} saved · {Math.round(pct * 100)}%
                     {yearPace > 0 && g.target_cents ? ` · pace ${Math.round(yearPace * 100)}% through the year` : ''}
                     {g.target_cents ? ` · ${formatMoney(monthlyGoalAmount(g), currency)}/mo` : ''}
@@ -545,7 +545,7 @@ export function YearScreen() {
             <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>Nothing to flag yet.</Text>
           ) : (
             suggestions.map((s, i) => (
-              <Text key={i} style={{ color: tokens.ink, fontSize: 13.5, lineHeight: 19, marginTop: 6 }}>
+              <Text key={i} style={{ color: tokens.ink, fontSize: 13.5, lineHeight: 19, marginTop: 6, fontVariant: ['tabular-nums'] }}>
                 • {s}
               </Text>
             ))
@@ -586,7 +586,7 @@ function YearRow({
   return (
     <View style={styles.yearRow}>
       <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700' }}>{formatMoney(value, currency)}</Text>
+      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatMoney(value, currency)}</Text>
     </View>
   );
 }

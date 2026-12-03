@@ -87,7 +87,7 @@ export function ReimbursementLogScreen() {
                 ) : null}
               </View>
               <View style={{ alignItems: 'flex-end', marginLeft: 10 }}>
-                <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '700' }}>
+                <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                   {formatMoney(e.gross_amount_cents, currency)}
                 </Text>
                 <Text

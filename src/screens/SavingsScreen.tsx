@@ -121,7 +121,7 @@ export function SavingsScreen() {
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
       <Text style={[styles.title, { color: tokens.ink }]}>Savings</Text>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
+      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
         {formatMonth(monthKey(new Date()))} · this month&apos;s plan earmarks {formatMoney(plannedSavings, currency)} for savings
       </Text>
       <ErrorText message={error} />
@@ -135,8 +135,8 @@ export function SavingsScreen() {
           ]}
         />
         <View style={styles.legend}>
-          <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>In buckets {formatMoney(totalInBuckets, currency)}</Text>
-          <Text style={{ color: tokens.ink2, fontSize: 12.5 }}>Waiting in the pool {formatMoney(poolCents, currency)}</Text>
+          <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>In buckets {formatMoney(totalInBuckets, currency)}</Text>
+          <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Waiting in the pool {formatMoney(poolCents, currency)}</Text>
         </View>
         <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
           Buckets are filled only from the pool — the pool is what&apos;s left after every bucket move.
@@ -172,14 +172,14 @@ export function SavingsScreen() {
               <Card>
                 <View style={styles.bucketTop}>
                   <Text style={[styles.bucketName, { color: tokens.ink }]}>{f.name}</Text>
-                  <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700' }}>
+                  <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
                     {formatMoney(balance, currency)}
                   </Text>
                 </View>
                 {targetAmount ? (
                   <>
                     <Bar fill={pct} color={tokens.brand} />
-                    <Text style={{ color: tokens.ink2, fontSize: 12.5, marginTop: 6 }}>
+                    <Text style={{ color: tokens.ink2, fontSize: 12.5, marginTop: 6, fontVariant: ['tabular-nums'] }}>
                       {Math.round(pct * 100)}% of {formatMoney(targetAmount, currency)} goal ({f.target_pct}% of total saved)
                     </Text>
                   </>
@@ -283,7 +283,7 @@ function MovementRow({
           {isSpend ? ' · bucket-paid expense' : ''}
         </Text>
       </View>
-      <Text style={{ color: mv.movement_type === 'allocation' ? tokens.brand : tokens.ink, fontSize: 14, fontWeight: '700' }}>
+      <Text style={{ color: mv.movement_type === 'allocation' ? tokens.brand : tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
         {mv.amount_cents >= 0 ? '+' : '−'}
         {formatMoney(Math.abs(mv.amount_cents), currency)}
       </Text>

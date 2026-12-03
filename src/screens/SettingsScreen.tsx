@@ -534,7 +534,7 @@ export function SettingsScreen() {
             onChange={(v) => savePrefs({ date_format: v })}
           />
         </View>
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>
+        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
           Preview: {formatDate(todayIso(), dateFormat)} · {formatMoney(123456, currency)}
         </Text>
       </Card>

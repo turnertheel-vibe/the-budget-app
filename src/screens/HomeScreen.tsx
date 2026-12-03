@@ -359,10 +359,10 @@ function SplitStat({
       <Text style={{ color, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' }}>
         {label}
       </Text>
-      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', marginTop: 3 }}>
+      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', marginTop: 3, fontVariant: ['tabular-nums'] }}>
         {formatMoney(actual, currency)}
       </Text>
-      <Text style={{ color: tokens.ink3, fontSize: 11, marginTop: 1 }}>of {formatMoney(planned, currency)}</Text>
+      <Text style={{ color: tokens.ink3, fontSize: 11, marginTop: 1, fontVariant: ['tabular-nums'] }}>of {formatMoney(planned, currency)}</Text>
     </View>
   );
 }
@@ -403,12 +403,13 @@ function ProgressBar({
             color: ratio >= 0.45 ? '#FFFFFF' : tokens.ink,
             fontSize: 12,
             fontWeight: '700',
+            fontVariant: ['tabular-nums'],
           }}
         >
           {formatMoney(actual, currency)}
         </Text>
       </View>
-      <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', width: 70, textAlign: 'right' }}>
+      <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', width: 70, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
         {formatMoney(planned, currency)}
       </Text>
     </View>
@@ -447,7 +448,7 @@ function BreakdownGroup({
           {r.planned != null && r.planned > 0 ? (
             <ProgressBar actual={r.actual} planned={r.planned} color={color} currency={currency} />
           ) : (
-            <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', textAlign: 'right' }}>
+            <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', textAlign: 'right', fontVariant: ['tabular-nums'] }}>
               {formatMoney(r.actual, currency)}
             </Text>
           )}
@@ -463,13 +464,13 @@ const styles = StyleSheet.create({
   dot: { borderRadius: 5, height: 10, width: 10 },
   header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
   hero: { borderRadius: 20, marginTop: 14, padding: 18 },
-  heroAmount: { fontSize: 38, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },
+  heroAmount: { fontSize: 38, fontWeight: '800', letterSpacing: -0.5, marginTop: 4, fontVariant: ['tabular-nums'] },
   heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
   heroPace: { borderRadius: 99, height: 8, marginTop: 14, overflow: 'hidden' },
   heroPaceLabel: { fontSize: 12, fontWeight: '600', marginTop: 6, opacity: 0.85 },
   miniLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, opacity: 0.8, textTransform: 'uppercase' },
   miniRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  miniVal: { fontSize: 15, fontWeight: '700', marginTop: 3 },
+  miniVal: { fontSize: 15, fontWeight: '700', marginTop: 3, fontVariant: ['tabular-nums'] },
   monthTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
   navRow: { flexDirection: 'row', gap: 6 },
