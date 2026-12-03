@@ -37,7 +37,7 @@ import { getMonth, listAccounts, listLabels, listSavingsFundBalances, listSaving
 import { insertTransaction, type ExpenseNegativeKind } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultData, resultError, useHousehold } from '../components/useBudget';
-import { EmptyState, ErrorText, LoadingView, SegControl } from '../components/ui';
+import { EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, SegControl } from '../components/ui';
 import type { Account, Label, LabelSection, SavingsFund } from '../lib/types';
 
 const SECTIONS: LabelSection[] = ['Expense', 'Income', 'Savings'];
@@ -435,7 +435,10 @@ export function AddTransactionScreen() {
 
       {negative && section === 'Expense' && !isSplit ? (
         <View style={{ marginTop: 12 }}>
-          <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>What is this?</Text>
+          <InfoLabel
+            label="What is this?"
+            info={`Saved with a ${negativeKind === 'reimbursement' ? 'REIMB' : negativeKind === 'refund' ? 'REFUND' : 'REWARDS'} prefix — it nets against this label.`}
+          />
           <View style={{ marginTop: 6 }}>
             <SegControl
               options={['Reimbursement', 'Refund', 'Cash back'] as const}
@@ -453,10 +456,6 @@ export function AddTransactionScreen() {
               }
             />
           </View>
-          <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-            Saved with a {negativeKind === 'reimbursement' ? 'REIMB' : negativeKind === 'refund' ? 'REFUND' : 'REWARDS'}{' '}
-            prefix — it nets against this label.
-          </Text>
         </View>
       ) : null}
 
@@ -576,7 +575,10 @@ export function AddTransactionScreen() {
         {accounts.length === 0 ? <Text style={{ color: tokens.ink3, fontSize: 13 }}>No accounts yet.</Text> : null}
       </View>
 
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Date — November 2026 only for now</Text>
+      <InfoLabel
+        label="Date — November 2026 only for now"
+        info="The app starts with November 2026 — month navigation for other months comes with the next pass."
+      />
       <View style={styles.dateRow}>
         <Pressable
           disabled={day <= 1}
@@ -594,9 +596,6 @@ export function AddTransactionScreen() {
           <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
         </Pressable>
       </View>
-      <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-        The app starts with November 2026 — month navigation for other months comes with the next pass.
-      </Text>
 
       {section === 'Expense' && !negative ? (
         <View style={[styles.savingsBox, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
@@ -713,10 +712,9 @@ export function AddTransactionScreen() {
         </Text>
       </Pressable>
       {!isSplit && negative && section === 'Expense' ? (
-        <Text style={{ color: tokens.ink3, fontSize: 12, lineHeight: 17, marginTop: 8, textAlign: 'center' }}>
-          Cash back works like a refund: it is a negative entry on the label the money was spent on, so the
-          label&apos;s total drops by the amount redeemed.
-        </Text>
+        <View style={{ marginTop: 8 }}>
+          <InfoTip text="Cash back works like a refund: it is a negative entry on the label the money was spent on, so the label's total drops by the amount redeemed." />
+        </View>
       ) : null}
       <ErrorText message={error} />
       <View style={{ height: 24 }} />

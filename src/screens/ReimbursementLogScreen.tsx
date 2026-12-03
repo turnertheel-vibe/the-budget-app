@@ -10,7 +10,7 @@ import { useTheme } from '../theme';
 import { formatDate, formatMoney } from '../lib/money';
 import { listLabels, listReimbursements } from '../lib/queries';
 import { useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView } from '../components/ui';
 import type { Label, ReimbursementLogEntry } from '../lib/types';
 
 export function ReimbursementLogScreen() {
@@ -53,10 +53,10 @@ export function ReimbursementLogScreen() {
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
       <Text style={[styles.title, { color: tokens.ink }]}>Reimbursement Log</Text>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
-        Gross amounts, for taxes. A reimbursement is logged as a negative entry on the label it offsets —
-        use the +/− toggle in the Add sheet. Refunds never appear here.
-      </Text>
+      <InfoTip
+        label="How the log works"
+        text="Gross amounts, for taxes. A reimbursement is logged as a negative entry on the label it offsets — use the +/− toggle in the Add sheet. Refunds never appear here."
+      />
       <ErrorText message={error} />
 
       <Card>

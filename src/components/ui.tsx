@@ -6,6 +6,7 @@
  * of money line up — the same variant is on the amount styles in each screen.
  */
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
@@ -18,12 +19,208 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
   );
 }
 
-export function CardTitle({ title, right }: { title: string; right?: string }) {
+export function CardTitle({ title, right, info }: { title: string; right?: string; info?: string }) {
+  const { tokens } = useTheme();
+  const [infoOpen, setInfoOpen] = useState(false);
+  return (
+    <View>
+      <View style={styles.cardTitle}>
+        <View style={{ alignItems: 'center', flex: 1, flexDirection: 'row', gap: 6, minWidth: 0 }}>
+          <Text style={[styles.cardTitleText, { color: tokens.ink }]}>{title}</Text>
+          {info ? (
+            <InfoIconButton open={infoOpen} onToggle={() => setInfoOpen((o) => !o)} onHover={setInfoOpen} />
+          ) : null}
+        </View>
+        {right ? <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
+      </View>
+      {info && infoOpen ? <InfoText text={info} /> : null}
+    </View>
+  );
+}
+
+/** The ⓘ mark itself (pure visuals); wrapped in a Pressable by InfoIconButton. */
+function InfoIconMark({ open }: { open: boolean }) {
   const { tokens } = useTheme();
   return (
-    <View style={styles.cardTitle}>
-      <Text style={[styles.cardTitleText, { color: tokens.ink }]}>{title}</Text>
-      {right ? <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
+    <View
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: open ? tokens.ink3 : 'transparent',
+        borderColor: tokens.ink3,
+        borderRadius: 9,
+        borderWidth: 1.5,
+        height: 18,
+        width: 18,
+      }}
+    >
+      <Text style={{ color: open ? tokens.surface : tokens.ink3, fontSize: 11, fontWeight: '800' }}>i</Text>
+    </View>
+  );
+}
+
+/** Small ⓘ button that reveals an explanation. Internal helper for InfoTip, CardTitle and InfoLabel. */
+function InfoIconButton({
+  open,
+  onToggle,
+  onHover,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  onHover?: (hovering: boolean) => void;
+}) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      onHoverIn={() => onHover?.(true)}
+      onHoverOut={() => onHover?.(false)}
+      hitSlop={8}
+      accessibilityLabel={open ? 'Hide explanation' : 'Show explanation'}
+      accessibilityRole="button"
+    >
+      <InfoIconMark open={open} />
+    </Pressable>
+  );
+}
+
+/** The explanation text revealed by an info icon. */
+function InfoText({ text }: { text: string }) {
+  const { tokens } = useTheme();
+  return <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 18, marginTop: 2 }}>{text}</Text>;
+}
+
+/**
+ * Standalone info row: a small ⓘ plus a short label. Tap (or hover on web)
+ * reveals the explanation below the row. Use for mid-section explanations
+ * that used to sit inline as small text.
+ */
+export function InfoTip({ text, label = 'How this works' }: { text: string; label?: string }) {
+  const { tokens } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        onHoverIn={() => setOpen(true)}
+        onHoverOut={() => setOpen(false)}
+        hitSlop={8}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        style={{ alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, paddingVertical: 4 }}
+      >
+        <InfoIconMark open={open} />
+        <Text style={{ color: tokens.ink3, fontSize: 12.5, fontWeight: '600' }}>{label}</Text>
+      </Pressable>
+      {open ? <InfoText text={text} /> : null}
+    </View>
+  );
+}
+
+/**
+ * A field-label heading (e.g. "Rename bucket") with an ⓘ beside it; the
+ * explanation shows below when the icon is tapped (or hovered on web).
+ */
+export function InfoLabel({ label, info }: { label: string; info: string }) {
+  const { tokens } = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6, marginTop: 14 }}>
+        <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>{label}</Text>
+        <InfoIconButton open={open} onToggle={() => setOpen((o) => !o)} onHover={setOpen} />
+      </View>
+      {open ? <InfoText text={info} /> : null}
+    </View>
+  );
+}
+
+export type OverflowMenuItem = {
+  label: string;
+  danger?: boolean;
+  /** When set, the first tap arms the item (label becomes this) and the second tap runs onPress. */
+  confirm?: string;
+  onPress: () => void;
+};
+
+/**
+ * A ••• button that drops down a small menu. Destructive actions live here
+ * instead of as exposed buttons, so a mis-tap near a submit button can't
+ * frustrate the user. The panel is absolutely positioned below the button,
+ * with a transparent dismiss layer behind it.
+ */
+export function OverflowMenu({ items, label = 'More actions' }: { items: OverflowMenuItem[]; label?: string }) {
+  const { tokens } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [armed, setArmed] = useState<string | null>(null);
+  const close = () => {
+    setOpen(false);
+    setArmed(null);
+  };
+  return (
+    <View style={{ position: 'relative', ...(open ? { zIndex: 30, elevation: 8 } : null) }}>
+      <Pressable
+        onPress={() => (open ? close() : setOpen(true))}
+        hitSlop={8}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+      >
+        <Text style={{ color: tokens.ink2, fontSize: 18, fontWeight: '800', letterSpacing: 2 }}>•••</Text>
+      </Pressable>
+      {open ? (
+        <>
+          <Pressable
+            onPress={close}
+            accessibilityLabel="Close menu"
+            style={{ position: 'absolute', top: -1000, left: -1000, right: -1000, bottom: -1000, zIndex: 10 }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              top: '100%',
+              right: 0,
+              minWidth: 200,
+              zIndex: 20,
+              elevation: 8,
+              backgroundColor: tokens.surface,
+              borderColor: tokens.line,
+              borderWidth: 1,
+              borderRadius: 12,
+              overflow: 'hidden',
+              shadowColor: '#000000',
+              shadowOpacity: 0.15,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 4 },
+            }}
+          >
+            {items.map((item, i) => {
+              const isArmed = armed === item.label;
+              return (
+                <Pressable
+                  key={item.label}
+                  onPress={() => {
+                    if (item.confirm && !isArmed) {
+                      setArmed(item.label);
+                      return;
+                    }
+                    close();
+                    item.onPress();
+                  }}
+                  style={{
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
+                    ...(i > 0 ? { borderTopWidth: 1, borderTopColor: tokens.line } : null),
+                  }}
+                >
+                  <Text style={{ color: item.danger ? tokens.danger : tokens.ink, fontSize: 14, fontWeight: '700' }}>
+                    {isArmed && item.confirm ? item.confirm : item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }

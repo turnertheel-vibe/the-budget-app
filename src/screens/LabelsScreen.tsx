@@ -13,7 +13,7 @@ import { listLabels } from '../lib/queries';
 import { logAudit } from '../lib/queries';
 import { insertLabel, renameLabel, retireLabel } from '../lib/reference';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
 import type { Label, LabelSection, NeedsWants } from '../lib/types';
 
 const SECTIONS: LabelSection[] = ['Expense', 'Income', 'Savings', 'Rewards'];
@@ -129,9 +129,7 @@ export function LabelsScreen() {
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
       <Text style={[styles.title, { color: tokens.ink }]}>Chart of accounts</Text>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4 }}>
-        Labels are user-editable reference data, never hardcoded.
-      </Text>
+      <InfoTip label="How labels work" text="Labels are user-editable reference data, never hardcoded." />
       <ErrorText message={error} />
 
       <TextInput
@@ -177,9 +175,10 @@ export function LabelsScreen() {
                   onChangeText={setEditName}
                   style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]}
                 />
-                <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-                  Category stays “{editing.category}” — renaming changes the name only.
-                </Text>
+                <InfoTip
+                  label="About renaming"
+                  text={`Category stays “${editing.category}” — renaming changes the name only.`}
+                />
                 <View style={styles.rowActions}>
                   <Pressable onPress={saveRename} style={[styles.smallBtn, { backgroundColor: tokens.brand }]}>
                     <Text style={{ color: tokens.brandInk, fontWeight: '700', fontSize: 13 }}>Save</Text>
@@ -211,9 +210,7 @@ export function LabelsScreen() {
                   <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Rename</Text>
                 </Pressable>
                 {l.is_active ? (
-                  <Pressable onPress={() => retire(l)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                    <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Retire</Text>
-                  </Pressable>
+                  <OverflowMenu items={[{ label: 'Retire label', danger: true, onPress: () => retire(l) }]} />
                 ) : (
                   <Pressable onPress={() => restore(l)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
                     <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Restore</Text>
@@ -226,7 +223,10 @@ export function LabelsScreen() {
       )}
 
       <Card>
-        <CardTitle title="Add a label" />
+        <CardTitle
+          title="Add a label"
+          info="Retiring a label never deletes it — old transactions keep resolving to it, and it leaves the pickers."
+        />
         {adding ? (
           <>
             <TextInput
@@ -269,9 +269,6 @@ export function LabelsScreen() {
             <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add a label</Text>
           </Pressable>
         )}
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-          Retiring a label never deletes it — old transactions keep resolving to it, and it leaves the pickers.
-        </Text>
       </Card>
       <View style={{ height: 24 }} />
     </ScrollView>

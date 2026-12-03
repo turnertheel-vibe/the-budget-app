@@ -16,7 +16,7 @@ import {
   updateAccount,
 } from '../lib/reference';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
 import type { Account, AccountType, DescriptorMapping } from '../lib/types';
 
 export function AccountsScreen() {
@@ -203,9 +203,7 @@ export function AccountsScreen() {
                     <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
                   </Pressable>
                   {a.is_active ? (
-                    <Pressable onPress={() => removeAccount(a)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                      <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Remove</Text>
-                    </Pressable>
+                    <OverflowMenu items={[{ label: 'Remove account', danger: true, onPress: () => removeAccount(a) }]} />
                   ) : (
                     <Pressable onPress={() => restoreAccount(a)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
                       <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Restore</Text>
@@ -261,11 +259,10 @@ export function AccountsScreen() {
       </Card>
 
       <Card>
-        <CardTitle title="Descriptor mappings" />
-        <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>
-          When a bank statement shows text like the left, the app resolves it to the right — this is what the
-          twice-monthly statements reconciliation matches against.
-        </Text>
+        <CardTitle
+          title="Descriptor mappings"
+          info="When a bank statement shows text like the left, the app resolves it to the right — this is what the twice-monthly statements reconciliation matches against."
+        />
         {mappings.length === 0 ? (
           <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>No mappings yet.</Text>
         ) : (
@@ -275,9 +272,7 @@ export function AccountsScreen() {
                 <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{m.statement_text}</Text>
                 <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>→ {m.resolved_name}</Text>
               </View>
-              <Pressable onPress={() => removeMapping(m)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Remove</Text>
-              </Pressable>
+              <OverflowMenu items={[{ label: 'Remove mapping', danger: true, onPress: () => removeMapping(m) }]} />
             </View>
           ))
         )}

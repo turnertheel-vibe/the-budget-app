@@ -20,7 +20,7 @@ import {
 import { deleteProjection, upsertLabelBudget, upsertProjection } from '../lib/plan';
 import { setLabelNeedsWants } from '../lib/reference';
 import { plannedMonthlySavings, plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl, SplitBar } from '../components/ui';
 import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction, YearlyGoal } from '../lib/types';
 
 export function PlanScreen() {
@@ -226,7 +226,11 @@ export function PlanScreen() {
       ) : null}
 
       <Card>
-        <CardTitle title="Projected income" right={formatMoney(projectedTotal, currency)} />
+        <CardTitle
+          title="Projected income"
+          right={formatMoney(projectedTotal, currency)}
+          info="Adding a source also creates an Income label of the same name, ready to log against."
+        />
         {projections.map((p) => (
           <View key={p.id} style={[styles.srcRow, { borderTopColor: tokens.line }]}>
             <View style={{ flex: 1 }}>
@@ -261,9 +265,7 @@ export function PlanScreen() {
                 >
                   <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
                 </Pressable>
-                <Pressable onPress={() => removeSource(p)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                  <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Remove</Text>
-                </Pressable>
+                <OverflowMenu items={[{ label: 'Remove source', danger: true, onPress: () => removeSource(p) }]} />
               </>
             )}
           </View>
@@ -304,14 +306,14 @@ export function PlanScreen() {
             </Text>
           </Pressable>
         )}
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-          Adding a source also creates an Income label of the same name, ready to log against.
-        </Text>
       </Card>
 
       {monthRow ? (
         <Card>
-          <CardTitle title="How it splits" />
+          <CardTitle
+            title="How it splits"
+            info="Needs and Wants come from your label budgets below — tap a label to change its amount or set it as a Need or a Want. Savings comes from your yearly goals on the Year tab, each target ÷ 12."
+          />
           <SplitBar
             segments={[
               { value: splitPct(split.needs), color: tokens.needs },
@@ -335,15 +337,14 @@ export function PlanScreen() {
               </Text>
             ) : null}
           </View>
-          <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-            Needs and Wants come from your label budgets below — tap a label to change its amount or set it as a
-            Need or a Want. Savings comes from your yearly goals on the Year tab, each target ÷ 12.
-          </Text>
         </Card>
       ) : null}
 
       <Card>
-        <CardTitle title="Budget by label" />
+        <CardTitle
+          title="Budget by label"
+          info="Savings labels are not budgeted here — they are planned in the split above and held in buckets on Savings."
+        />
         <TextInput
           placeholder="Search labels…"
           placeholderTextColor={tokens.ink3}
@@ -408,14 +409,11 @@ export function PlanScreen() {
             </View>
           ))
         )}
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-          Savings labels are not budgeted here — they are planned in the split above and held in buckets on Savings.
-        </Text>
       </Card>
 
-      <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 12, textAlign: 'center' }}>
-        Income and split changes update Home, Savings, and Year at once.
-      </Text>
+      <View style={{ marginTop: 12 }}>
+        <InfoTip label="How the plan works" text="Income and split changes update Home, Savings, and Year at once." />
+      </View>
       <View style={{ height: 24 }} />
     </ScrollView>
   );

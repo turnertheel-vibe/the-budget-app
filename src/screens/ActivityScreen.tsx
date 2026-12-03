@@ -32,7 +32,7 @@ import {
 import { deleteTransaction, updateTransaction } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, RowButton } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton } from '../components/ui';
 import type { Account, Label, OpenItem, Transaction } from '../lib/types';
 
 export function ActivityScreen() {
@@ -195,11 +195,11 @@ export function ActivityScreen() {
 
       {openItems.length > 0 ? (
         <Card>
-          <CardTitle title="Open items" right="waiting on a receipt" />
-          <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 18 }}>
-            Parked charges stay unlabeled until the receipt shows up — then split them into labelled rows
-            from the Add sheet. Never park a charge in a catch-all label.
-          </Text>
+          <CardTitle
+            title="Open items"
+            right="waiting on a receipt"
+            info="Parked charges stay unlabeled until the receipt shows up — then split them into labelled rows from the Add sheet. Never park a charge in a catch-all label."
+          />
           {openItems.map((item) => (
             <View key={item.id} style={[styles.openRow, { borderTopColor: tokens.line }]}>
               <View style={{ flex: 1 }}>
@@ -380,7 +380,6 @@ function TransactionSheet({
   const [accountId, setAccountId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Reset the form whenever a different transaction is opened.
   const [openedId, setOpenedId] = useState<string | null>(null);
@@ -393,7 +392,6 @@ function TransactionSheet({
     setLabelId(transaction.label_id);
     setAccountId(transaction.account_id ?? '');
     setError(null);
-    setConfirmDelete(false);
   }
   if (!transaction && openedId !== null) setOpenedId(null);
 
@@ -455,8 +453,13 @@ function TransactionSheet({
         <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
           {formatDate(transaction.txn_date, dateFormat)} · {transaction.label?.label ?? 'No label'} ·{' '}
           {formatMoney(transaction.amount_cents, currency)}
-          {transaction.amount_cents < 0 ? ' · Negative — Reimbursement, Refund, or Cash back on an expense label; Repayment on an income label' : ''}
         </Text>
+        {transaction.amount_cents < 0 ? (
+          <InfoTip
+            label="What does Negative mean?"
+            text="Negative — Reimbursement, Refund, or Cash back on an expense label; Repayment on an income label."
+          />
+        ) : null}
 
         <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Description</Text>
         <TextInput value={description} onChangeText={setDescription} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
@@ -504,13 +507,18 @@ function TransactionSheet({
 
         <ErrorText message={error} />
         <PrimaryButton label={busy ? 'Saving…' : 'Save changes'} disabled={busy} onPress={save} />
-        {confirmDelete ? (
-          <PrimaryButton label="Tap again to confirm delete" danger onPress={remove} />
-        ) : (
-          <Pressable onPress={() => setConfirmDelete(true)} style={{ alignItems: 'center', paddingVertical: 12 }}>
-            <Text style={{ color: tokens.danger, fontWeight: '700' }}>Delete transaction</Text>
-          </Pressable>
-        )}
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8 }}>
+          <OverflowMenu
+            items={[
+              {
+                label: 'Delete transaction',
+                danger: true,
+                confirm: 'Tap again to confirm delete',
+                onPress: remove,
+              },
+            ]}
+          />
+        </View>
         <Pressable onPress={onClose} style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Close</Text>
         </Pressable>

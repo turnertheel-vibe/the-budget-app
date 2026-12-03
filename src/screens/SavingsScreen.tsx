@@ -29,7 +29,7 @@ import {
 } from '../lib/savings';
 import { logAudit } from '../lib/queries';
 import { plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SplitBar } from '../components/ui';
 import type { SavingsFund, SavingsFundMovement } from '../lib/types';
 
 export function SavingsScreen() {
@@ -127,7 +127,11 @@ export function SavingsScreen() {
       <ErrorText message={error} />
 
       <Card>
-        <CardTitle title="Total saved" right={formatMoney(total, currency)} />
+        <CardTitle
+          title="Total saved"
+          right={formatMoney(total, currency)}
+          info="Buckets are filled only from the pool — the pool is what's left after every bucket move."
+        />
         <SplitBar
           segments={[
             { value: totalInBuckets, color: tokens.brand },
@@ -138,16 +142,14 @@ export function SavingsScreen() {
           <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>In buckets {formatMoney(totalInBuckets, currency)}</Text>
           <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Waiting in the pool {formatMoney(poolCents, currency)}</Text>
         </View>
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-          Buckets are filled only from the pool — the pool is what&apos;s left after every bucket move.
-        </Text>
       </Card>
 
       <Card>
-        <CardTitle title="Unallocated pool" right={formatMoney(poolCents, currency)} />
-        <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 18 }}>
-          Savings you&apos;ve logged this month that isn&apos;t in a bucket yet. Move it into a bucket below.
-        </Text>
+        <CardTitle
+          title="Unallocated pool"
+          right={formatMoney(poolCents, currency)}
+          info="Savings you've logged this month that isn't in a bucket yet. Move it into a bucket below."
+        />
         {poolCents <= 0 ? (
           <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>
             The pool is empty — log a Savings transaction first, or release money back from a bucket.
@@ -377,6 +379,9 @@ function BucketDetail({
 
   return (
     <View style={{ marginTop: 12 }}>
+      <View style={{ alignItems: 'flex-end' }}>
+        <OverflowMenu items={[{ label: 'Deactivate bucket', danger: true, onPress: deactivate }]} />
+      </View>
       <View style={[styles.moveBox, { backgroundColor: tokens.surface2 }]}>
         <View style={styles.segRow}>
           <Pressable
@@ -427,10 +432,7 @@ function BucketDetail({
           disabled={!canMove}
           onPress={move}
         />
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-          Spending from a bucket happens in the Add sheet (“Pay from savings?”) — it writes one linked
-          transaction + movement pair.
-        </Text>
+        <InfoTip text="Spending from a bucket happens in the Add sheet (“Pay from savings?”) — it writes one linked transaction + movement pair." />
       </View>
 
       <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Movement history</Text>
@@ -440,15 +442,12 @@ function BucketDetail({
         movements.map((mv) => <MovementRow key={mv.id} mv={mv} funds={[fund]} currency={currency} dateFormat={dateFormat} />)
       )}
 
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Rename bucket</Text>
+      <InfoLabel
+        label="Rename bucket"
+        info={`The target (${fund.target_pct ?? '—'}% of total saved) is set when the bucket is created.`}
+      />
       <TextInput value={newName} onChangeText={setNewName} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
-      <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-        The target ({fund.target_pct ?? '—'}% of total saved) is set when the bucket is created.
-      </Text>
       <PrimaryButton label="Save bucket name" onPress={rename} />
-      <Pressable onPress={deactivate} style={{ alignItems: 'center', paddingVertical: 10 }}>
-        <Text style={{ color: tokens.danger, fontWeight: '700' }}>Deactivate bucket</Text>
-      </Pressable>
     </View>
   );
 }

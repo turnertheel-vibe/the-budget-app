@@ -30,7 +30,7 @@ import { deleteYearlyGoal } from '../lib/plan';
 import { getMonth } from '../lib/queries';
 import { computeMonthSummary, monthPace, monthlyGoalAmount, plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
 import { isSpendMovement } from '../lib/savings';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, SegControl } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
 import type { Label, SavingsFund, YearlyGoal } from '../lib/types';
 import { listSavingsFunds } from '../lib/queries';
 
@@ -333,11 +333,10 @@ export function YearScreen() {
       <ErrorText message={error} />
 
       <Card>
-        <CardTitle title={reminderDone ? `${reminderTargetYear} goals are set` : `Set your ${reminderTargetYear} goals in January`} />
-        <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>
-          Every January, before the year gets going, sit down and set the year&apos;s goals. This reminder comes
-          back each January and stays until that year&apos;s goals are set.
-        </Text>
+        <CardTitle
+          title={reminderDone ? `${reminderTargetYear} goals are set` : `Set your ${reminderTargetYear} goals in January`}
+          info="Every January, before the year gets going, sit down and set the year's goals. This reminder comes back each January and stays until that year's goals are set."
+        />
         <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>
           {reminderDone
             ? `${reminderTargetYear} goals: set · Next reminder: ${reminderTargetYear + 1} in January`
@@ -346,7 +345,7 @@ export function YearScreen() {
       </Card>
 
       <Card>
-        <CardTitle title="Year overview" right={annual ? 'annualized' : ''} />
+        <CardTitle title="Year overview" right={annual ? 'annualized' : ''} info={annual ? annualNote : undefined} />
         {annual ? (
           <>
             <YearRow label="Income" value={annual.income} currency={currency} tokens={tokens} />
@@ -361,7 +360,6 @@ export function YearScreen() {
         ) : (
           <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>{annualNote}</Text>
         )}
-        {annual ? <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>{annualNote}</Text> : null}
         <View style={styles.grid}>
           {MONTH_NAMES.map((m, i) => {
             const isCurrent = year === now.getFullYear() && i === now.getMonth();
@@ -444,9 +442,7 @@ export function YearScreen() {
                   >
                     <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
                   </Pressable>
-                  <Pressable onPress={() => deleteGoal(g)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                    <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Delete</Text>
-                  </Pressable>
+                  <OverflowMenu items={[{ label: 'Delete goal', danger: true, onPress: () => deleteGoal(g) }]} />
                 </View>
               </View>
             );
@@ -469,7 +465,7 @@ export function YearScreen() {
               keyboardType="decimal-pad"
               style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
             />
-            <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Link a bucket (optional — progress fills in on its own)</Text>
+            <InfoLabel label="Link a bucket (optional)" info="Progress fills in on its own." />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
               <Pressable
                 onPress={() => setGoalFundId('')}
@@ -509,12 +505,10 @@ export function YearScreen() {
       </Card>
 
       <Card>
-        <CardTitle title="Reports" />
-        <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>
-          Reports aren&apos;t drawn here — your connected AI agent writes them in chat, from your real plan,
-          labels, and transactions, so you can ask follow-ups. Tap one to see the prompt, or tap Copy to
-          paste it into your chat yourself.
-        </Text>
+        <CardTitle
+          title="Reports"
+          info="Reports aren't drawn here — your connected AI agent writes them in chat, from your real plan, labels, and transactions, so you can ask follow-ups. Tap one to see the prompt, or tap Copy to paste it into your chat yourself."
+        />
         {REPORTS.map((r) => (
           <View key={r.id} style={[styles.reportRow, { borderTopColor: tokens.line }]}>
             <Pressable onPress={() => requestReport(r)} style={{ flex: 1 }}>
@@ -532,9 +526,10 @@ export function YearScreen() {
                   {r.prompt}
                 </Text>
                 <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>Sources: {r.sources}</Text>
-                <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-                  Long-press the prompt above to copy it on mobile. Each tap is logged to the AI audit log.
-                </Text>
+                <InfoTip
+                  label="How copying works"
+                  text="Long-press the prompt above to copy it on mobile. Each tap is logged to the AI audit log."
+                />
               </View>
             ) : null}
           </View>
@@ -554,10 +549,10 @@ export function YearScreen() {
         <View style={[styles.briefingRow, { borderTopColor: tokens.line }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700' }}>Monthly briefing</Text>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5, marginTop: 2 }}>
-              On the 1st, your agent sends last month in review in chat — what came in, where it went,
-              anything worth a look. No asking needed.
-            </Text>
+            <InfoTip
+              label="How the briefing works"
+              text="On the 1st, your agent sends last month in review in chat — what came in, where it went, anything worth a look. No asking needed."
+            />
           </View>
           {/* Wrapped so the toggle keeps its natural height instead of
               stretching to the full row height (the row's default

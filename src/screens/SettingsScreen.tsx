@@ -26,7 +26,7 @@ import {
 import { getMonth } from '../lib/queries';
 import { logAudit, saveHouseholdPreferences } from '../lib/queries';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, PrimaryButton, RowButton, SegControl } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton, SegControl } from '../components/ui';
 import type { AuditLogEntry, Currency, DateFormat, HouseholdMember, JanuaryReminderTiming } from '../lib/types';
 
 const AI_MODIFY_KEY = '@budget-app/ai-modify';
@@ -300,19 +300,20 @@ export function SettingsScreen() {
       {savedMsg ? <Text style={{ color: tokens.brand, fontSize: 13, marginTop: 8 }}>{savedMsg}</Text> : null}
 
       <Card>
-        <CardTitle title="Appearance" />
+        <CardTitle title="Appearance" info="Per-device — it never leaves this phone." />
         <SegControl
           options={['Light', 'System', 'Dark'] as const}
           value={appearance === 'light' ? 'Light' : appearance === 'dark' ? 'Dark' : 'System'}
           onChange={(v) => setAppearance(v === 'Light' ? 'light' : v === 'Dark' ? 'dark' : 'system')}
         />
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-          Per-device — it never leaves this phone.
-        </Text>
       </Card>
 
       <Card>
-        <CardTitle title="Household" right={`${members.length} member${members.length === 1 ? '' : 's'}`} />
+        <CardTitle
+          title="Household"
+          right={`${members.length} member${members.length === 1 ? '' : 's'}`}
+          info="Removing a member never deletes household data, and a household always keeps at least one owner."
+        />
         {members.map((m) => (
           <View key={m.user_id} style={[styles.memberRow, { borderTopColor: tokens.line }]}>
             <View style={{ flex: 1 }}>
@@ -339,9 +340,7 @@ export function SettingsScreen() {
                 <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Make owner</Text>
               </Pressable>
             )}
-            <Pressable onPress={() => removeMember(m)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-              <Text style={{ color: tokens.danger, fontWeight: '700', fontSize: 13 }}>Remove</Text>
-            </Pressable>
+            <OverflowMenu items={[{ label: 'Remove member', danger: true, onPress: () => removeMember(m) }]} />
           </View>
         ))}
         <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Invite by email</Text>
@@ -356,9 +355,6 @@ export function SettingsScreen() {
         />
         <PrimaryButton label="Send invite" disabled={!inviteEmail.trim()} onPress={invite} />
         {inviteMsg ? <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>{inviteMsg}</Text> : null}
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 8 }}>
-          Removing a member never deletes household data, and a household always keeps at least one owner.
-        </Text>
       </Card>
 
       <Card>
@@ -377,9 +373,10 @@ export function SettingsScreen() {
             }}
           />
         </View>
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-          Off means read-only — agents can answer and report, but not change anything.
-        </Text>
+        <InfoTip
+          label="What this means"
+          text="Off means read-only — agents can answer and report, but not change anything."
+        />
         <RowButton title="View agent instructions" subtitle="The shared manual every agent takes in on connection" onPress={() => setShowInstructions(!showInstructions)} />
         {showInstructions ? (
           <Text selectable style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19, marginTop: 8 }}>
@@ -407,9 +404,10 @@ export function SettingsScreen() {
                 setReceiptsEditing(false);
               }}
             />
-            <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-              The app only ever stores a receipt reference (filename or link), never the file itself.
-            </Text>
+            <InfoTip
+              label="How receipts work"
+              text="The app only ever stores a receipt reference (filename or link), never the file itself."
+            />
           </View>
         ) : null}
         <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Recent agent activity</Text>
@@ -474,12 +472,10 @@ export function SettingsScreen() {
               </View>
             ))}
             <PrimaryButton label="Apply custom colors" onPress={applyHexDraft} />
-            <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Agent paste flow</Text>
-            <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-              Ask your AI agent to describe a theme in words — it replies with five hex codes (Primary,
-              Needs, Wants, Background, Card) or a JSON object. Paste them here; the app never generates
-              themes itself.
-            </Text>
+            <InfoLabel
+              label="Agent paste flow"
+              info="Ask your AI agent to describe a theme in words — it replies with five hex codes (Primary, Needs, Wants, Background, Card) or a JSON object. Paste them here; the app never generates themes itself."
+            />
             <TextInput
               placeholder="#4F6B3A #7D8F5F #C07F45 #ECE7D8 #FFFDF7"
               placeholderTextColor={tokens.ink3}
@@ -541,7 +537,10 @@ export function SettingsScreen() {
 
       <Card>
         <CardTitle title="Notifications" />
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>January goals reminder</Text>
+        <InfoLabel
+          label="January goals reminder"
+          info="Same reminder you see on the Year tab — it stays until that year's goals are set."
+        />
         <View style={{ marginTop: 6 }}>
           <SegControl
             options={['Jan 1', 'first weekend', 'Jan 15'] as const}
@@ -549,9 +548,6 @@ export function SettingsScreen() {
             onChange={(v) => savePrefs({ january_reminder_timing: v })}
           />
         </View>
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-          Same reminder you see on the Year tab — it stays until that year&apos;s goals are set.
-        </Text>
         <View style={styles.toggleRow}>
           <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600', flex: 1 }}>Overspending alerts</Text>
           <SegControl
@@ -564,34 +560,33 @@ export function SettingsScreen() {
             }}
           />
         </View>
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-          A heads-up when a label goes over its planned amount. In-app in this version; push delivery comes later.
-        </Text>
+        <InfoTip
+          label="How alerts work"
+          text="A heads-up when a label goes over its planned amount. In-app in this version; push delivery comes later."
+        />
       </Card>
 
       <Card>
-        <CardTitle title="Your data" />
-        <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>
-          Download your data as CSV — this month&apos;s transactions, labels, accounts, buckets, and movements.
-        </Text>
+        <CardTitle
+          title="Your data"
+          info="Download your data as CSV — this month's transactions, labels, accounts, buckets, and movements."
+        />
         <PrimaryButton label="Build CSV export" onPress={exportCsv} />
         {csv ? (
           <Text selectable style={{ color: tokens.ink2, fontSize: 12, lineHeight: 16, marginTop: 10 }}>
             {csv}
           </Text>
         ) : null}
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>
-          On the web the file downloads automatically; on mobile, long-press the text above to copy it.
-        </Text>
+        <InfoTip
+          label="How the export works"
+          text="On the web the file downloads automatically; on mobile, long-press the text above to copy it."
+        />
       </Card>
 
       <Card>
-        <CardTitle title="Account" />
+        <CardTitle title="Account" info="Signing out never deletes household data." />
         <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>
           {userEmail ? `Signed in with Google as ${userEmail}` : 'Signed in with Google'}
-        </Text>
-        <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 4 }}>
-          Signing out never deletes household data.
         </Text>
         <PrimaryButton label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={doSignOut} />
       </Card>
