@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 export function Card({ children, style }: { children: ReactNode; style?: object }) {
@@ -164,21 +164,60 @@ export type OverflowMenuItem = {
 /**
  * A ••• button that drops down a small menu. Destructive actions live here
  * instead of as exposed buttons, so a mis-tap near a submit button can't
- * frustrate the user. The panel is absolutely positioned below the button,
- * with a transparent dismiss layer behind it.
+ * frustrate the user.
+ *
+ * The panel renders in a transparent Modal, positioned from the button's
+ * measured window position — NOT as an absolutely positioned child of the
+ * button. An in-flow panel is trapped by its parent's stacking order: on
+ * the phone the Savings bucket menu dropped behind the move in/out box
+ * below it, because that box is a later sibling of the button's row and
+ * paints above it no matter how high the panel's own zIndex is. A Modal
+ * sits above the whole screen, so the menu floats over whatever is below
+ * the button, on every screen that uses it. The panel flips upward when
+ * there isn't room below the button (e.g. the Activity sheet's menu near
+ * the bottom of the screen).
  */
 export function OverflowMenu({ items, label = 'More actions' }: { items: OverflowMenuItem[]; label?: string }) {
   const { tokens } = useTheme();
   const [open, setOpen] = useState(false);
   const [armed, setArmed] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const triggerRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const close = () => {
     setOpen(false);
     setArmed(null);
   };
+  const toggle = () => {
+    if (open) {
+      close();
+      return;
+    }
+    const node = triggerRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+    if (node?.measureInWindow) {
+      node.measureInWindow((x, y, width, height) => {
+        // A 0-size measure means layout isn't ready; fall back to a fixed spot.
+        setAnchor(width > 0 && height > 0 ? { x, y, width, height } : null);
+        setOpen(true);
+      });
+    } else {
+      setAnchor(null);
+      setOpen(true);
+    }
+  };
+  const windowSize = Dimensions.get('window');
+  // Each menu row is ~45px tall; estimate the panel height to decide whether
+  // to drop down or flip up.
+  const estHeight = items.length * 45 + 2;
+  const flipUp = anchor != null && anchor.y + anchor.height + 4 + estHeight > windowSize.height;
+  const panelStyle = anchor
+    ? flipUp
+      ? { bottom: windowSize.height - anchor.y + 4, right: windowSize.width - (anchor.x + anchor.width) }
+      : { top: anchor.y + anchor.height + 4, right: windowSize.width - (anchor.x + anchor.width) }
+    : { top: 120, right: 16 };
   return (
-    <View style={{ position: 'relative', ...(open ? { zIndex: 30, elevation: 8 } : null) }}>
+    <View ref={triggerRef} style={{ position: 'relative' }}>
       <Pressable
-        onPress={() => (open ? close() : setOpen(true))}
+        onPress={toggle}
         hitSlop={8}
         accessibilityLabel={label}
         accessibilityRole="button"
@@ -186,21 +225,18 @@ export function OverflowMenu({ items, label = 'More actions' }: { items: Overflo
       >
         <Text style={{ color: tokens.ink2, fontSize: 18, fontWeight: '800', letterSpacing: 2 }}>•••</Text>
       </Pressable>
-      {open ? (
-        <>
+      <Modal visible={open} transparent animationType="none" onRequestClose={close}>
+        <View style={{ flex: 1 }}>
           <Pressable
             onPress={close}
             accessibilityLabel="Close menu"
-            style={{ position: 'absolute', top: -1000, left: -1000, right: -1000, bottom: -1000, zIndex: 10 }}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
           <View
             style={{
               position: 'absolute',
-              top: '100%',
-              right: 0,
+              ...panelStyle,
               minWidth: 200,
-              zIndex: 20,
-              elevation: 8,
               backgroundColor: tokens.surface,
               borderColor: tokens.line,
               borderWidth: 1,
@@ -210,6 +246,7 @@ export function OverflowMenu({ items, label = 'More actions' }: { items: Overflo
               shadowOpacity: 0.15,
               shadowRadius: 12,
               shadowOffset: { width: 0, height: 4 },
+              elevation: 8,
             }}
           >
             {items.map((item, i) => {
@@ -238,8 +275,8 @@ export function OverflowMenu({ items, label = 'More actions' }: { items: Overflo
               );
             })}
           </View>
-        </>
-      ) : null}
+        </View>
+      </Modal>
     </View>
   );
 }
