@@ -29,7 +29,7 @@ import {
 } from '../lib/savings';
 import { logAudit } from '../lib/queries';
 import { plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SplitBar } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { SavingsFund, SavingsFundMovement } from '../lib/types';
 
@@ -126,7 +126,6 @@ export function SavingsScreen() {
     <ScrollView
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
-      refreshControl={<PageRefreshControl />}
     >
       <Text style={[styles.title, { color: tokens.ink }]}>Savings</Text>
       <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>

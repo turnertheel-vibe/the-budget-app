@@ -32,7 +32,7 @@ import {
 import { deleteTransaction, updateTransaction } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, RowButton } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Account, Label, OpenItem, Transaction } from '../lib/types';
 
@@ -184,7 +184,6 @@ export function ActivityScreen() {
     <ScrollView
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
-      refreshControl={<PageRefreshControl />}
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.ink }]}>Activity</Text>

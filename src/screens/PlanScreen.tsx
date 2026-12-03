@@ -20,7 +20,7 @@ import {
 import { deleteProjection, upsertLabelBudget, upsertProjection } from '../lib/plan';
 import { setLabelNeedsWants } from '../lib/reference';
 import { plannedMonthlySavings, plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, SegControl, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl, SplitBar } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction, YearlyGoal } from '../lib/types';
 
@@ -207,7 +207,6 @@ export function PlanScreen() {
     <ScrollView
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
-      refreshControl={<PageRefreshControl />}
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.ink }]}>Plan</Text>

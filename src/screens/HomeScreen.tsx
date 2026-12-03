@@ -35,7 +35,7 @@ import {
   shiftMonth,
   useHousehold,
 } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, PageRefreshControl, RowButton } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, LoadingView, RowButton } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Currency, Label, LabelBudget, Projection, Transaction, YearlyGoal } from '../lib/types';
 
@@ -202,7 +202,6 @@ export function HomeScreen() {
     <ScrollView
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
-      refreshControl={<PageRefreshControl />}
     >
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
