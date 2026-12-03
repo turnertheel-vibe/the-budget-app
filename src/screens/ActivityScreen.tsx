@@ -20,7 +20,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { RootStackNavigation } from '../navigation/AppNavigator';
 import { useTheme } from '../theme';
-import { dollarsToCents, formatDate, formatMoney, formatMonth, monthKey, todayIso } from '../lib/money';
+import { dollarsToCents, formatDate, formatMoney, formatMonth, todayIso } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import {
   getMonth,
@@ -32,14 +32,17 @@ import {
 import { deleteTransaction, updateTransaction } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, RowButton } from '../components/ui';
+import { useMonth } from '../components/MonthContext';
 import type { Account, Label, OpenItem, Transaction } from '../lib/types';
 
 export function ActivityScreen() {
   const { tokens } = useTheme();
   const navigation = useNavigation<RootStackNavigation>();
   const { householdId, currency, dateFormat, loading: hhLoading, error: hhError } = useHousehold();
-  const [month, setMonth] = useState(() => monthKey(new Date()));
+  // The viewed month is shared by every tab (MonthContext): changing it here
+  // changes it on Home and Plan too, and switching tabs keeps it.
+  const { month, setMonth } = useMonth();
   const [loading, setLoading] = useState(true);
   // Tabs stay mounted, but every focus re-ran load() with a full-screen
   // LoadingView, which unmounted the list and reset the scroll to the top.
@@ -178,7 +181,11 @@ export function ActivityScreen() {
   const sortedDates = [...groups.keys()].sort().reverse();
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.ink }]}>Activity</Text>
         <View style={styles.navRow}>

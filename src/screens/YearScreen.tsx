@@ -30,7 +30,7 @@ import { deleteYearlyGoal } from '../lib/plan';
 import { getMonth } from '../lib/queries';
 import { computeMonthSummary, monthPace, monthlyGoalAmount, plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
 import { isSpendMovement } from '../lib/savings';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, SegControl } from '../components/ui';
 import type { Label, SavingsFund, YearlyGoal } from '../lib/types';
 import { listSavingsFunds } from '../lib/queries';
 
@@ -318,7 +318,11 @@ export function YearScreen() {
   const yearPace = year === now.getFullYear() ? (now.getMonth() + 1) / 12 : year < now.getFullYear() ? 1 : 0;
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.ink }]}>{year}</Text>
         <View style={styles.navRow}>

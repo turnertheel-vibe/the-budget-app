@@ -7,7 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 export function Card({ children, style }: { children: ReactNode; style?: object }) {
@@ -425,6 +425,41 @@ export function LoadingView({ label = 'Loading…' }: { label?: string }) {
       <ActivityIndicator size="large" color={tokens.brand} />
       <Text style={{ color: tokens.ink2, marginTop: 12 }}>{label}</Text>
     </View>
+  );
+}
+
+/**
+ * Pull-to-refresh for the tab screens. The app pinned to the iPhone Home
+ * Screen runs in standalone web-app mode, which has no refresh button and
+ * no browser pull-to-refresh, so the tabs offer it themselves.
+ *
+ * This is the platform RefreshControl, not a custom gesture: on iOS it only
+ * fires after a deliberate pull past its threshold, so a short accidental
+ * bounce can't trigger it — that built-in resistance is the point.
+ *
+ * A pull reloads the whole page on web, which fetches the latest deployed
+ * bundle. The user stays signed in across a reload (the Supabase session
+ * persists in storage), so a reload is safe. The spinner is momentary by
+ * nature — the page unloads right after the pull fires. (Off the web there
+ * is no page to reload, so the control just settles.)
+ */
+export function PageRefreshControl() {
+  const { tokens } = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <RefreshControl
+      refreshing={refreshing}
+      tintColor={tokens.brand}
+      colors={[tokens.brand]}
+      onRefresh={() => {
+        setRefreshing(true);
+        if (typeof window !== 'undefined' && window.location?.reload) {
+          window.location.reload();
+        } else {
+          setRefreshing(false);
+        }
+      }}
+    />
   );
 }
 

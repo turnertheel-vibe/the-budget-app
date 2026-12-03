@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
-import { dollarsToCents, formatMoney, formatMonth, monthKey } from '../lib/money';
+import { dollarsToCents, formatMoney, formatMonth } from '../lib/money';
 import {
   getMonth,
   listLabelBudgets,
@@ -20,13 +20,16 @@ import {
 import { deleteProjection, upsertLabelBudget, upsertProjection } from '../lib/plan';
 import { setLabelNeedsWants } from '../lib/reference';
 import { plannedMonthlySavings, plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, SegControl, SplitBar } from '../components/ui';
+import { useMonth } from '../components/MonthContext';
 import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction, YearlyGoal } from '../lib/types';
 
 export function PlanScreen() {
   const { tokens } = useTheme();
   const { householdId, currency, loading: hhLoading, error: hhError } = useHousehold();
-  const [month, setMonth] = useState(() => monthKey(new Date()));
+  // The viewed month is shared by every tab (MonthContext): changing it here
+  // changes it on Home and Activity too, and switching tabs keeps it.
+  const { month, setMonth } = useMonth();
   const [loading, setLoading] = useState(true);
   // Only the first load shows the loading screen; later tab focuses refresh
   // silently in the background so the tab stays where you left it (see
@@ -201,7 +204,11 @@ export function PlanScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <View style={styles.header}>
         <Text style={[styles.title, { color: tokens.ink }]}>Plan</Text>
         <View style={styles.navRow}>

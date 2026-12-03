@@ -26,7 +26,7 @@ import {
 import { getMonth } from '../lib/queries';
 import { logAudit, saveHouseholdPreferences } from '../lib/queries';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton, SegControl } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, RowButton, SegControl } from '../components/ui';
 import type { AuditLogEntry, Currency, DateFormat, HouseholdMember, JanuaryReminderTiming } from '../lib/types';
 
 const AI_MODIFY_KEY = '@budget-app/ai-modify';
@@ -294,7 +294,11 @@ export function SettingsScreen() {
   const timing = prefs?.january_reminder_timing ?? 'Jan 1';
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <Text style={[styles.title, { color: tokens.ink }]}>Settings</Text>
       <ErrorText message={error} />
       {savedMsg ? <Text style={{ color: tokens.brand, fontSize: 13, marginTop: 8 }}>{savedMsg}</Text> : null}

@@ -14,7 +14,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { RootStackNavigation } from '../navigation/AppNavigator';
 import { useTheme } from '../theme';
-import { formatMoney, formatMonth, monthKey } from '../lib/money';
+import { formatMoney, formatMonth } from '../lib/money';
 import {
   getMonth,
   listAccounts,
@@ -35,14 +35,17 @@ import {
   shiftMonth,
   useHousehold,
 } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, RowButton } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, LoadingView, PageRefreshControl, RowButton } from '../components/ui';
+import { useMonth } from '../components/MonthContext';
 import type { Currency, Label, LabelBudget, Projection, Transaction, YearlyGoal } from '../lib/types';
 
 export function HomeScreen() {
   const { tokens, appearance, setAppearance } = useTheme();
   const navigation = useNavigation<RootStackNavigation>();
   const { householdId, currency, loading: hhLoading, error: hhError } = useHousehold();
-  const [month, setMonth] = useState(() => monthKey(new Date()));
+  // The viewed month is shared by every tab (MonthContext): changing it here
+  // changes it on Activity and Plan too, and switching tabs keeps it.
+  const { month, setMonth } = useMonth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ReturnType<typeof computeMonthSummary> | null>(null);
@@ -196,7 +199,11 @@ export function HomeScreen() {
           : 'On track — spending is inside the plan so far';
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.monthTitle, { color: tokens.ink }]}>{formatMonth(month)}</Text>

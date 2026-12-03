@@ -11,7 +11,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
-import { dollarsToCents, formatDate, formatMoney, formatMonth, monthKey } from '../lib/money';
+import { dollarsToCents, formatDate, formatMoney, formatMonth } from '../lib/money';
 import {
   getSavingsPoolBalance,
   listSavingsFundBalances,
@@ -29,12 +29,17 @@ import {
 } from '../lib/savings';
 import { logAudit } from '../lib/queries';
 import { plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PageRefreshControl, PrimaryButton, SplitBar } from '../components/ui';
+import { useMonth } from '../components/MonthContext';
 import type { SavingsFund, SavingsFundMovement } from '../lib/types';
 
 export function SavingsScreen() {
   const { tokens } = useTheme();
   const { householdId, currency, dateFormat, loading: hhLoading, error: hhError } = useHousehold();
+  // The viewed month is shared by every tab (MonthContext): the subtitle
+  // and the planned savings below follow the month set on Home, Activity
+  // or Plan, instead of always showing the current month.
+  const { month } = useMonth();
   const [loading, setLoading] = useState(true);
   // Only the first load shows the loading screen; later tab focuses refresh
   // silently in the background so the tab stays where you left it.
@@ -54,7 +59,6 @@ export function SavingsScreen() {
     if (!householdId) return;
     if (!hasLoaded.current) setLoading(true);
     setError(null);
-    const month = monthKey(new Date());
     const [poolRes, fundsRes, balRes, movRes, goalsRes] = await Promise.all([
       getSavingsPoolBalance(householdId),
       listSavingsFunds(householdId),
@@ -74,7 +78,7 @@ export function SavingsScreen() {
     setPlannedSavings(plannedMonthlySavings((goalsRes.data ?? []).filter((g) => g.is_active)));
     hasLoaded.current = true;
     setLoading(false);
-  }, [householdId]);
+  }, [householdId, month]);
 
   useFocusEffect(
     useCallback(() => {
@@ -119,10 +123,14 @@ export function SavingsScreen() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: tokens.bg }}
+      contentContainerStyle={styles.container}
+      refreshControl={<PageRefreshControl />}
+    >
       <Text style={[styles.title, { color: tokens.ink }]}>Savings</Text>
       <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
-        {formatMonth(monthKey(new Date()))} · this month&apos;s plan earmarks {formatMoney(plannedSavings, currency)} for savings
+        {formatMonth(month)} · this month&apos;s plan earmarks {formatMoney(plannedSavings, currency)} for savings
       </Text>
       <ErrorText message={error} />
 
@@ -319,6 +327,7 @@ function BucketDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState(fund.name);
+  const [renaming, setRenaming] = useState(false);
 
   const cents = dollarsToCents(amount);
   const max = mode === 'allocate' ? poolCents : balance;
@@ -360,6 +369,7 @@ function BucketDetail({
       onError(err);
       return;
     }
+    setRenaming(false);
     onDone();
   };
 
@@ -380,7 +390,18 @@ function BucketDetail({
   return (
     <View style={{ marginTop: 12 }}>
       <View style={{ alignItems: 'flex-end' }}>
-        <OverflowMenu items={[{ label: 'Deactivate bucket', danger: true, onPress: deactivate }]} />
+        <OverflowMenu
+          items={[
+            {
+              label: 'Rename bucket',
+              onPress: () => {
+                setNewName(fund.name);
+                setRenaming(true);
+              },
+            },
+            { label: 'Deactivate bucket', danger: true, onPress: deactivate },
+          ]}
+        />
       </View>
       <View style={[styles.moveBox, { backgroundColor: tokens.surface2 }]}>
         <View style={styles.segRow}>
@@ -442,12 +463,25 @@ function BucketDetail({
         movements.map((mv) => <MovementRow key={mv.id} mv={mv} funds={[fund]} currency={currency} dateFormat={dateFormat} />)
       )}
 
-      <InfoLabel
-        label="Rename bucket"
-        info={`The target (${fund.target_pct ?? '—'}% of total saved) is set when the bucket is created.`}
-      />
-      <TextInput value={newName} onChangeText={setNewName} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
-      <PrimaryButton label="Save bucket name" onPress={rename} />
+      {renaming ? (
+        <>
+          <InfoLabel
+            label="Rename bucket"
+            info={`The target (${fund.target_pct ?? '—'}% of total saved) is set when the bucket is created.`}
+          />
+          <TextInput value={newName} onChangeText={setNewName} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
+          <PrimaryButton label="Save bucket name" onPress={rename} />
+          <Pressable
+            onPress={() => {
+              setNewName(fund.name);
+              setRenaming(false);
+            }}
+            style={{ alignSelf: 'center', paddingVertical: 8 }}
+          >
+            <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>Cancel</Text>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }

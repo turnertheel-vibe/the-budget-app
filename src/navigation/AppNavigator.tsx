@@ -12,6 +12,7 @@ import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '../theme';
+import { MonthProvider } from '../components/MonthContext';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ActivityScreen } from '../screens/ActivityScreen';
 import { PlanScreen } from '../screens/PlanScreen';
@@ -80,15 +81,16 @@ function AddTabButton(props: BottomTabBarButtonProps) {
 function MainTabs() {
   const { tokens } = useTheme();
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tokens.brand,
-        tabBarInactiveTintColor: tokens.ink2,
-        tabBarStyle: { backgroundColor: tokens.tabBarBg, borderTopColor: tokens.line },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
+    <MonthProvider>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: tokens.brand,
+          tabBarInactiveTintColor: tokens.ink2,
+          tabBarStyle: { backgroundColor: tokens.tabBarBg, borderTopColor: tokens.line },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        }}
+      >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
@@ -124,7 +126,8 @@ function MainTabs() {
         component={SettingsScreen}
         options={{ tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color} /> }}
       />
-    </Tab.Navigator>
+      </Tab.Navigator>
+    </MonthProvider>
   );
 }
 
