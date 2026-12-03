@@ -6,7 +6,7 @@
  * of money line up — the same variant is on the amount styles in each screen.
  */
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
@@ -69,10 +69,20 @@ function InfoIconButton({
   onToggle: () => void;
   onHover?: (hovering: boolean) => void;
 }) {
+  // On a mouse, a click fires hover-in just before the press; without this
+  // guard the hover opens the tip and the press immediately toggles it shut,
+  // so the first click appears to do nothing. A press within 400ms of a
+  // hover-in is the same gesture — let the hover's open stand.
+  const hoverAt = useRef(0);
   return (
     <Pressable
-      onPress={onToggle}
-      onHoverIn={() => onHover?.(true)}
+      onPress={() => {
+        if (Date.now() - hoverAt.current > 400) onToggle();
+      }}
+      onHoverIn={() => {
+        hoverAt.current = Date.now();
+        onHover?.(true);
+      }}
       onHoverOut={() => onHover?.(false)}
       hitSlop={8}
       accessibilityLabel={open ? 'Hide explanation' : 'Show explanation'}
@@ -97,11 +107,20 @@ function InfoText({ text }: { text: string }) {
 export function InfoTip({ text, label = 'How this works' }: { text: string; label?: string }) {
   const { tokens } = useTheme();
   const [open, setOpen] = useState(false);
+  // See InfoIconButton: a mouse click fires hover-in just before the press,
+  // so a press within 400ms of a hover-in is the same gesture — ignore it
+  // and let the hover's open stand.
+  const hoverAt = useRef(0);
   return (
     <View>
       <Pressable
-        onPress={() => setOpen((o) => !o)}
-        onHoverIn={() => setOpen(true)}
+        onPress={() => {
+          if (Date.now() - hoverAt.current > 400) setOpen((o) => !o);
+        }}
+        onHoverIn={() => {
+          hoverAt.current = Date.now();
+          setOpen(true);
+        }}
         onHoverOut={() => setOpen(false)}
         hitSlop={8}
         accessibilityLabel={label}
