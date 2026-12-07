@@ -259,7 +259,7 @@ export function HomeScreen() {
             </Text>
             <View style={styles.miniRow}>
               <View>
-                <Text style={[styles.miniLabel, { color: tokens.brandInk }]}>Projected</Text>
+                <Text style={[styles.miniLabel, { color: tokens.brandInk }]}>Projected income</Text>
                 <Text style={[styles.miniVal, { color: tokens.brandInk }]}>{formatMoney(projected, currency)}</Text>
               </View>
               <View>
