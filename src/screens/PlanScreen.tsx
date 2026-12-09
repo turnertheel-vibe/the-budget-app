@@ -368,9 +368,12 @@ export function PlanScreen() {
         ) : (
           grouped.map(([category, rows]) => (
             <View key={category}>
-              <Text style={[styles.groupLabel, { color: tokens.ink2, fontVariant: ['tabular-nums'] }]}>
-                {category} · {formatMoney(rows.reduce((s, l) => s + (budgetByLabel.get(l.id)?.planned_cents ?? 0), 0), currency)} planned
-              </Text>
+              <View style={[styles.groupHeader, { backgroundColor: tokens.surface2 }]}>
+                <Text style={[styles.groupLabel, { color: tokens.ink }]}>{category}</Text>
+                <Text style={[styles.groupTotal, { color: tokens.ink2, fontVariant: ['tabular-nums'] }]}>
+                  {formatMoney(rows.reduce((s, l) => s + (budgetByLabel.get(l.id)?.planned_cents ?? 0), 0), currency)} planned
+                </Text>
+              </View>
               {rows.map((l) => {
                 const planned = budgetByLabel.get(l.id)?.planned_cents ?? 0;
                 const spent = spentByLabel.get(l.id) ?? 0;
@@ -512,7 +515,9 @@ function LabelBudgetEditor({
 const styles = StyleSheet.create({
   container: { padding: 16 },
   fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  groupLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginTop: 14, textTransform: 'uppercase' },
+  groupHeader: { alignItems: 'baseline', borderRadius: 8, flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingHorizontal: 10, paddingVertical: 8 },
+  groupLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  groupTotal: { fontSize: 12, fontWeight: '600' },
   header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   inlineInput: { borderRadius: 8, borderWidth: 1, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6 },
   input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
