@@ -53,7 +53,7 @@ export const THEME_PRESETS: ThemePreset[] = [
     id: 'sunset',
     name: 'Desert Sunset',
     description: 'Terracotta & warm sand',
-    colors: { brand: '#B4552F', needs: '#8A7D3A', wants: '#C97A2E', bg: '#F3E2D3', card: '#FFFDF7' },
+    colors: { brand: '#A34A28', needs: '#8A7D3A', wants: '#C97A2E', bg: '#F3E2D3', card: '#FFFDF7' },
   },
   {
     id: 'berry',

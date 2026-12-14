@@ -468,13 +468,13 @@ function BreakdownGroup({
 }
 
 const styles = StyleSheet.create({
-  breakRow: { alignItems: 'center', flexDirection: 'row', gap: 10, justifyContent: 'space-between', paddingVertical: 5 },
+  breakRow: { alignItems: 'center', flexDirection: 'row', gap: space.md, justifyContent: 'space-between', paddingVertical: 6 },
   // Bottom padding clears the floating material tab bar.
   container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
   dot: { borderRadius: 5, height: 10, width: 10 },
   hero: {
     borderRadius: radius.hero,
-    marginTop: space.lg,
+    marginTop: space.xl,
     padding: space.xl,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
@@ -489,8 +489,8 @@ const styles = StyleSheet.create({
   navRow: { flexDirection: 'row', gap: space.sm },
   progressTrack: { borderRadius: 99, flex: 1, height: 20, justifyContent: 'center', overflow: 'hidden' },
   splitBar: { borderRadius: 99, flexDirection: 'row', height: 10, marginTop: space.md, overflow: 'hidden' },
-  splitStats: { flexDirection: 'row', gap: 10, marginTop: space.md },
-  statusRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: 10 },
+  splitStats: { flexDirection: 'row', gap: space.md, marginTop: space.md },
+  statusRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: space.md },
   subHeader: {
     alignItems: 'center',
     flexDirection: 'row',

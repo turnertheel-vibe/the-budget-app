@@ -628,7 +628,7 @@ export function SegControl<T extends string>({
   const segWidth = trackWidth > 0 ? (trackWidth - 6) / options.length : 0;
   useEffect(() => {
     if (segWidth <= 0) return;
-    if (!placed.current) {
+    if (!placed.current || reducedMotion) {
       // First measure: start on the selected segment, don't slide in.
       placed.current = true;
       thumbX.setValue(index * segWidth);
