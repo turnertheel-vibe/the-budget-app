@@ -7,11 +7,12 @@
  * active goal exists for the target year.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { dollarsToCents, formatMoney, formatMonth } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import {
@@ -30,7 +31,7 @@ import { deleteYearlyGoal } from '../lib/plan';
 import { getMonth } from '../lib/queries';
 import { computeMonthSummary, monthPace, monthlyGoalAmount, plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
 import { isSpendMovement } from '../lib/savings';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
+import { Bar, Card, CardTitle, Chip, EmptyState, ErrorText, FieldLabel, IconButton, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, ScreenHeader, SegControl, SmallButton, TextField, TextLink } from '../components/ui';
 import type { Label, SavingsFund, YearlyGoal } from '../lib/types';
 import { listSavingsFunds } from '../lib/queries';
 
@@ -322,17 +323,15 @@ export function YearScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: tokens.ink }]}>{year}</Text>
-        <View style={styles.navRow}>
-          <Pressable onPress={() => setYear((y) => y - 1)} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>‹</Text>
-          </Pressable>
-          <Pressable onPress={() => setYear((y) => y + 1)} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
-          </Pressable>
-        </View>
-      </View>
+      <ScreenHeader
+        title={String(year)}
+        right={
+          <View style={styles.navRow}>
+            <IconButton icon="chevron-back" label="Previous year" filled onPress={() => setYear((y) => y - 1)} />
+            <IconButton icon="chevron-forward" label="Next year" filled onPress={() => setYear((y) => y + 1)} />
+          </View>
+        }
+      />
       <ErrorText message={error} />
 
       <Card>
@@ -340,7 +339,7 @@ export function YearScreen() {
           title={reminderDone ? `${reminderTargetYear} goals are set` : `Set your ${reminderTargetYear} goals in January`}
           info="Every January, before the year gets going, sit down and set the year's goals. This reminder comes back each January and stays until that year's goals are set."
         />
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>
+        <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.xs }]}>
           {reminderDone
             ? `${reminderTargetYear} goals: set · Next reminder: ${reminderTargetYear + 1} in January`
             : `Next reminder: ${reminderLabel} · ${reminderTargetYear} goals: not set yet`}
@@ -352,16 +351,16 @@ export function YearScreen() {
         {annual ? (
           <>
             <YearRow label="Income" value={annual.income} currency={currency} tokens={tokens} />
-            <YearRow label="Needs" value={annual.needs} currency={currency} tokens={tokens} />
-            <YearRow label="Wants" value={annual.wants} currency={currency} tokens={tokens} />
-            <YearRow label="Savings" value={annual.savings} currency={currency} tokens={tokens} />
-            <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 10, fontVariant: ['tabular-nums'] }}>
+            <YearRow label="Needs" value={annual.needs} currency={currency} tokens={tokens} separator />
+            <YearRow label="Wants" value={annual.wants} currency={currency} tokens={tokens} separator />
+            <YearRow label="Savings" value={annual.savings} currency={currency} tokens={tokens} separator />
+            <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: space.md }]}>
               Actually saved so far: {formatMoney(savedSoFar, currency)} (pool + all buckets — the same total
               as the Savings tab)
             </Text>
           </>
         ) : (
-          <Text style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19 }}>{annualNote}</Text>
+          <Text style={[type.footnote, { color: tokens.ink2 }]}>{annualNote}</Text>
         )}
         <View style={styles.grid}>
           {MONTH_NAMES.map((m, i) => {
@@ -374,11 +373,11 @@ export function YearScreen() {
                   { backgroundColor: tokens.surface2, borderColor: isCurrent ? tokens.brand : tokens.line },
                 ]}
               >
-                <Text style={{ color: tokens.ink, fontSize: 12, fontWeight: '800' }}>
+                <Text style={[type.caption, { color: tokens.ink, fontWeight: '700' }]}>
                   {m}
                   {isCurrent ? ' · now' : ''}
                 </Text>
-                <Text style={{ color: tokens.ink2, fontSize: 12, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+                <Text style={[type.caption, tabular, { color: tokens.ink2, marginTop: space.xs }]}>
                   {monthHasData[i] && monthOut[i] != null
                     ? formatMoney(monthOut[i] as number, currency)
                     : isCurrent
@@ -394,7 +393,7 @@ export function YearScreen() {
       <Card>
         <CardTitle title="Yearly goals" />
         {goals.length > 0 ? (
-          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+          <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: space.xs }]}>
             These goals plan {formatMoney(goalsMonthly, currency)} of saving each month.
           </Text>
         ) : null}
@@ -404,36 +403,41 @@ export function YearScreen() {
             body="Yearly goals get set each January — that's what the reminder above is for. Add one now if you already know it."
           />
         ) : (
-          goals.map((g) => {
+          goals.map((g, i) => {
             const saved = goalProgress(g);
             const pct = g.target_cents && g.target_cents > 0 ? Math.min(1, saved / g.target_cents) : 0;
             const reached = g.target_cents != null && g.target_cents > 0 && saved >= g.target_cents;
             const fundName = g.fund_id ? funds.find((f) => f.id === g.fund_id)?.name : null;
             return (
-              <View key={g.id} style={[styles.goalRow, { borderTopColor: tokens.line }]}>
+              <View
+                key={g.id}
+                style={[styles.goalRow, i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null]}
+              >
                 <View style={styles.goalTop}>
-                  <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700', flex: 1 }}>{g.goal}</Text>
-                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  <Text style={[type.callout, { color: tokens.ink, fontWeight: '600', flex: 1 }]}>{g.goal}</Text>
+                  <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>
                     {g.target_cents != null ? formatMoney(g.target_cents, currency) : 'No target'}
                   </Text>
                 </View>
                 <Bar fill={pct} color={tokens.brand} />
                 <View style={styles.goalFoot}>
-                  <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+                  <Text style={[type.footnote, tabular, { color: tokens.ink2, flex: 1 }]}>
                     {g.year} · {formatMoney(saved, currency)} saved · {Math.round(pct * 100)}%
                     {yearPace > 0 && g.target_cents ? ` · pace ${Math.round(yearPace * 100)}% through the year` : ''}
                     {g.target_cents ? ` · ${formatMoney(monthlyGoalAmount(g), currency)}/mo` : ''}
                   </Text>
                   {reached ? (
-                    <Text style={{ color: tokens.brand, fontSize: 12, fontWeight: '800' }}>Goal reached</Text>
+                    <Text style={[type.caption, { color: tokens.brand, fontWeight: '700' }]}>Goal reached</Text>
                   ) : fundName ? (
-                    <Text style={{ color: tokens.ink3, fontSize: 12 }}>{fundName}</Text>
+                    <Text style={[type.caption, { color: tokens.ink3 }]}>{fundName}</Text>
                   ) : (
-                    <Text style={{ color: tokens.ink3, fontSize: 12 }}>Tracked by hand</Text>
+                    <Text style={[type.caption, { color: tokens.ink3 }]}>Tracked by hand</Text>
                   )}
                 </View>
                 <View style={styles.goalActions}>
-                  <Pressable
+                  <SmallButton
+                    label="Edit"
+                    variant="tinted"
                     onPress={() => {
                       setEditingGoal(g);
                       setGoalName(g.goal);
@@ -441,10 +445,7 @@ export function YearScreen() {
                       setGoalFundId(g.fund_id ?? '');
                       setGoalForm(true);
                     }}
-                    style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}
-                  >
-                    <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                  </Pressable>
+                  />
                   <OverflowMenu items={[{ label: 'Delete goal', danger: true, onPress: () => deleteGoal(g) }]} />
                 </View>
               </View>
@@ -452,58 +453,41 @@ export function YearScreen() {
           })
         )}
         {goalForm ? (
-          <View style={{ marginTop: 12 }}>
-            <TextInput
-              placeholder="Goal name"
-              placeholderTextColor={tokens.ink3}
-              value={goalName}
-              onChangeText={setGoalName}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Target amount (optional)"
-              placeholderTextColor={tokens.ink3}
-              value={goalTarget}
-              onChangeText={setGoalTarget}
-              keyboardType="decimal-pad"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+          <View style={{ marginTop: space.md }}>
+            <View style={{ gap: space.sm }}>
+              <TextField placeholder="Goal name" value={goalName} onChangeText={setGoalName} />
+              <TextField
+                amount
+                placeholder="Target amount (optional)"
+                value={goalTarget}
+                onChangeText={setGoalTarget}
+                keyboardType="decimal-pad"
+              />
+            </View>
             <InfoLabel label="Link a bucket (optional)" info="Progress fills in on its own." />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-              <Pressable
-                onPress={() => setGoalFundId('')}
-                style={[styles.chip, { backgroundColor: !goalFundId ? tokens.brand : tokens.surface2 }]}
-              >
-                <Text style={{ color: !goalFundId ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>No bucket</Text>
-              </Pressable>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
+              <Chip label="No bucket" selected={!goalFundId} onPress={() => setGoalFundId('')} />
               {funds.map((f) => (
-                <Pressable
-                  key={f.id}
-                  onPress={() => setGoalFundId(f.id)}
-                  style={[styles.chip, { backgroundColor: goalFundId === f.id ? tokens.brand : tokens.surface2 }]}
-                >
-                  <Text style={{ color: goalFundId === f.id ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-                    {f.name}
-                  </Text>
-                </Pressable>
+                <Chip key={f.id} label={f.name} selected={goalFundId === f.id} onPress={() => setGoalFundId(f.id)} />
               ))}
             </View>
             <ErrorText message={goalError} />
             <PrimaryButton label={editingGoal ? 'Save goal' : 'Add goal'} onPress={saveGoal} />
-            <Pressable
+            <TextLink
+              label="Cancel"
+              align="center"
+              color={tokens.ink2}
               onPress={() => {
                 setGoalForm(false);
                 setEditingGoal(null);
               }}
-              style={{ alignItems: 'center', paddingVertical: 8 }}
-            >
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            />
           </View>
         ) : (
-          <Pressable onPress={() => { setEditingGoal(null); setGoalName(''); setGoalTarget(''); setGoalFundId(''); setGoalForm(true); }} style={{ paddingVertical: 8, marginTop: 4 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add a goal</Text>
-          </Pressable>
+          <TextLink
+            label="+ Add a goal"
+            onPress={() => { setEditingGoal(null); setGoalName(''); setGoalTarget(''); setGoalFundId(''); setGoalForm(true); }}
+          />
         )}
       </Card>
 
@@ -512,23 +496,29 @@ export function YearScreen() {
           title="Reports"
           info="Reports aren't drawn here — your connected AI agent writes them in chat, from your real plan, labels, and transactions, so you can ask follow-ups. Tap one to see the prompt, or tap Copy to paste it into your chat yourself."
         />
-        {REPORTS.map((r) => (
-          <View key={r.id} style={[styles.reportRow, { borderTopColor: tokens.line }]}>
-            <Pressable onPress={() => requestReport(r)} style={{ flex: 1 }}>
-              <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '700' }}>{r.name}</Text>
-              <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>{r.desc}</Text>
+        {REPORTS.map((r, i) => (
+          <View
+            key={r.id}
+            style={[styles.reportRow, i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null]}
+          >
+            <Pressable
+              onPress={() => requestReport(r)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.reportMain,
+                { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+              ]}
+            >
+              <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]}>{r.name}</Text>
+              <Text style={[type.footnote, { color: tokens.ink3, marginTop: 2 }]}>{r.desc}</Text>
             </Pressable>
-            <Pressable onPress={() => copyPrompt(r)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
-              <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>
-                {copiedId === r.id ? 'Copied' : 'Copy'}
-              </Text>
-            </Pressable>
+            <SmallButton label={copiedId === r.id ? 'Copied' : 'Copy'} variant="tinted" onPress={() => copyPrompt(r)} />
             {expandedReport === r.id ? (
-              <View style={{ marginTop: 10 }}>
-                <Text selectable style={{ color: tokens.ink, fontSize: 13.5, lineHeight: 19 }}>
+              <View style={{ marginTop: space.sm, width: '100%' }}>
+                <Text selectable style={[type.subhead, { color: tokens.ink }]}>
                   {r.prompt}
                 </Text>
-                <Text style={{ color: tokens.ink3, fontSize: 12, marginTop: 6 }}>Sources: {r.sources}</Text>
+                <Text style={[type.caption, { color: tokens.ink3, marginTop: space.sm }]}>Sources: {r.sources}</Text>
                 <InfoTip
                   label="How copying works"
                   text="Long-press the prompt above to copy it on mobile. Each tap is logged to the AI audit log."
@@ -537,35 +527,29 @@ export function YearScreen() {
             ) : null}
           </View>
         ))}
-        <View style={{ marginTop: 14 }}>
-          <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Your app noticed</Text>
+        <View>
+          <FieldLabel>Your app noticed</FieldLabel>
           {suggestions.length === 0 ? (
-            <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>Nothing to flag yet.</Text>
+            <Text style={[type.footnote, { color: tokens.ink3 }]}>Nothing to flag yet.</Text>
           ) : (
             suggestions.map((s, i) => (
-              <Text key={i} style={{ color: tokens.ink, fontSize: 13.5, lineHeight: 19, marginTop: 6, fontVariant: ['tabular-nums'] }}>
+              <Text key={i} style={[type.footnote, tabular, { color: tokens.ink, marginTop: space.xs }]}>
                 • {s}
               </Text>
             ))
           )}
         </View>
         <View style={[styles.briefingRow, { borderTopColor: tokens.line }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700' }}>Monthly briefing</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]}>Monthly briefing</Text>
             <InfoTip
               label="How the briefing works"
               text="On the 1st, your agent sends last month in review in chat — what came in, where it went, anything worth a look. No asking needed."
             />
           </View>
-          {/* Wrapped so the toggle keeps its natural height instead of
-              stretching to the full row height (the row's default
-              alignItems: 'stretch' made it a tall pill). */}
-          <View style={{ alignSelf: 'center' }}>
-            <SegControl options={['Off', 'On'] as const} value={briefingOn ? 'On' : 'Off'} onChange={(v) => toggleBriefing(v === 'On')} />
-          </View>
+          <SegControl options={['Off', 'On'] as const} value={briefingOn ? 'On' : 'Off'} onChange={(v) => toggleBriefing(v === 'On')} />
         </View>
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
@@ -575,37 +559,95 @@ function YearRow({
   value,
   currency,
   tokens,
+  separator,
 }: {
   label: string;
   value: number;
   currency: Parameters<typeof formatMoney>[1];
   tokens: ReturnType<typeof useTheme>['tokens'];
+  /** Hairline above the row — every row except the first in the card. */
+  separator?: boolean;
 }) {
   return (
-    <View style={styles.yearRow}>
-      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatMoney(value, currency)}</Text>
+    <View
+      style={[
+        styles.yearRow,
+        separator ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+      ]}
+    >
+      <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]}>{label}</Text>
+      <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>{formatMoney(value, currency)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  briefingRow: { borderTopWidth: 1, flexDirection: 'row', gap: 12, marginTop: 16, paddingTop: 14 },
-  cell: { borderRadius: 10, borderWidth: 1, margin: 3, padding: 10, width: '30%' },
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  goalActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  goalFoot: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  goalRow: { borderTopWidth: 1, paddingVertical: 12 },
-  goalTop: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 12 },
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
-  navRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  reportRow: { borderTopWidth: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12 },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  yearRow: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 },
+  briefingRow: {
+    alignItems: 'center',
+    borderTopWidth: hairline,
+    flexDirection: 'row',
+    gap: space.md,
+    marginTop: space.lg,
+    minHeight: 44,
+    paddingTop: space.md,
+  },
+  cell: {
+    borderRadius: radius.input,
+    borderWidth: hairline,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.md,
+    width: '30%',
+  },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
+  goalActions: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: space.md },
+  goalFoot: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    justifyContent: 'space-between',
+    marginTop: space.sm,
+  },
+  goalRow: { minHeight: 44, paddingVertical: space.md },
+  goalTop: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
+    gap: space.sm,
+    justifyContent: 'space-between',
+    marginBottom: space.sm,
+  },
+  grid: {
+    columnGap: space.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: space.md,
+    rowGap: space.sm,
+  },
+  navRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  reportMain: {
+    borderRadius: radius.smallButton,
+    flex: 1,
+    justifyContent: 'center',
+    marginHorizontal: -space.sm,
+    minHeight: 44,
+    minWidth: 0,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+  },
+  reportRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
+  yearRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
 });

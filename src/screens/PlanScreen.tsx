@@ -5,9 +5,11 @@
  * planned in the split and held in buckets on Savings.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { dollarsToCents, formatMoney, formatMonth } from '../lib/money';
 import {
   getMonth,
@@ -20,7 +22,7 @@ import {
 import { deleteProjection, upsertLabelBudget, upsertProjection } from '../lib/plan';
 import { setLabelNeedsWants } from '../lib/reference';
 import { plannedMonthlySavings, plannedSplit, resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, FieldLabel, InfoTip, LoadingView, MonthSwitcher, OverflowMenu, PrimaryButton, ScreenHeader, SearchField, SegControl, SmallButton, SplitBar, TextField, TextLink } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Label, LabelBudget, Month, NeedsWants, Projection, Transaction, YearlyGoal } from '../lib/types';
 
@@ -208,17 +210,13 @@ export function PlanScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: tokens.ink }]}>Plan</Text>
-        <View style={styles.navRow}>
-          <Pressable onPress={() => setMonth((m) => shiftMonth(m, -1))} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>‹</Text>
-          </Pressable>
-          <Text style={{ color: tokens.ink, fontWeight: '700', alignSelf: 'center' }}>{formatMonth(month)}</Text>
-          <Pressable onPress={() => setMonth((m) => shiftMonth(m, 1))} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
-          </Pressable>
-        </View>
+      <ScreenHeader title="Plan" />
+      <View style={styles.subHeader}>
+        <MonthSwitcher
+          label={formatMonth(month)}
+          onPrev={() => setMonth((m) => shiftMonth(m, -1))}
+          onNext={() => setMonth((m) => shiftMonth(m, 1))}
+        />
       </View>
       <ErrorText message={error} />
 
@@ -237,80 +235,74 @@ export function PlanScreen() {
           right={formatMoney(projectedTotal, currency)}
           info="Adding a source also creates an Income label of the same name, ready to log against."
         />
-        {projections.map((p) => (
-          <View key={p.id} style={[styles.srcRow, { borderTopColor: tokens.line }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>{p.category}</Text>
+        {projections.map((p, i) => (
+          <View
+            key={p.id}
+            style={[
+              styles.srcRow,
+              i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+            ]}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
+                {p.category}
+              </Text>
               {editingSource?.id === p.id ? (
-                <TextInput
+                <TextField
+                  amount
                   value={editSourceAmount}
                   onChangeText={setEditSourceAmount}
                   keyboardType="decimal-pad"
                   placeholder="Projected amount"
-                  placeholderTextColor={tokens.ink3}
-                  style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]}
+                  style={{ marginTop: 6 }}
                 />
               ) : (
-                <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: 1 }]}>
                   {formatMoney(p.projected_cents, currency)} projected
                 </Text>
               )}
             </View>
             {editingSource?.id === p.id ? (
-              <Pressable onPress={saveSourceEdit} style={[styles.smallBtn, { backgroundColor: tokens.brand }]}>
-                <Text style={{ color: tokens.brandInk, fontWeight: '700', fontSize: 13 }}>Save</Text>
-              </Pressable>
+              <SmallButton label="Save" variant="filled" onPress={saveSourceEdit} />
             ) : (
               <>
-                <Pressable
+                <SmallButton
+                  label="Edit"
+                  variant="tinted"
                   onPress={() => {
                     setEditingSource(p);
                     setEditSourceAmount((p.projected_cents / 100).toFixed(2));
                   }}
-                  style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}
-                >
-                  <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                </Pressable>
+                />
                 <OverflowMenu items={[{ label: 'Remove source', danger: true, onPress: () => removeSource(p) }]} />
               </>
             )}
           </View>
         ))}
         {projections.length === 0 && monthRow ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>No income sources yet.</Text>
+          <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>No income sources yet.</Text>
         ) : null}
         {addingSource && monthRow ? (
-          <View style={{ marginTop: 10 }}>
-            <TextInput
-              placeholder="Source name (e.g. a paycheck or client)"
-              placeholderTextColor={tokens.ink3}
-              value={sourceName}
-              onChangeText={setSourceName}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Projected amount"
-              placeholderTextColor={tokens.ink3}
-              value={sourceAmount}
-              onChangeText={setSourceAmount}
-              keyboardType="decimal-pad"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+          <>
+            <View style={{ gap: space.sm, marginTop: space.sm }}>
+              <TextField
+                placeholder="Source name (e.g. a paycheck or client)"
+                value={sourceName}
+                onChangeText={setSourceName}
+              />
+              <TextField
+                amount
+                placeholder="Projected amount"
+                value={sourceAmount}
+                onChangeText={setSourceAmount}
+                keyboardType="decimal-pad"
+              />
+            </View>
             <PrimaryButton label="Add source" disabled={!sourceName.trim()} onPress={addSource} />
-            <Pressable onPress={() => setAddingSource(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
-          </View>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setAddingSource(false)} />
+          </>
         ) : (
-          <Pressable
-            disabled={!monthRow}
-            onPress={() => setAddingSource(true)}
-            style={{ paddingVertical: 8, marginTop: 4 }}
-          >
-            <Text style={{ color: monthRow ? tokens.brand : tokens.ink3, fontWeight: '700' }}>
-              + Add income source
-            </Text>
-          </Pressable>
+          <TextLink label="+ Add income source" disabled={!monthRow} onPress={() => setAddingSource(true)} />
         )}
       </Card>
 
@@ -328,17 +320,17 @@ export function PlanScreen() {
             ]}
           />
           <View style={styles.legend}>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+            <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>
               Needs {formatMoney(split.needs, currency)} · {splitPct(split.needs)}%
             </Text>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+            <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>
               Wants {formatMoney(split.wants, currency)} · {splitPct(split.wants)}%
             </Text>
-            <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+            <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>
               Savings {formatMoney(split.savings, currency)} · {splitPct(split.savings)}%
             </Text>
             {split.unallocated !== 0 ? (
-              <Text style={{ color: split.unallocated < 0 ? tokens.danger : tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+              <Text style={[type.footnote, tabular, { color: split.unallocated < 0 ? tokens.danger : tokens.ink2 }]}>
                 Unallocated {formatMoney(split.unallocated, currency)} · {splitPct(split.unallocated)}%
               </Text>
             ) : null}
@@ -351,18 +343,16 @@ export function PlanScreen() {
           title="Budget by label"
           info="Savings labels are not budgeted here — they are planned in the split above and held in buckets on Savings."
         />
-        <TextInput
-          placeholder="Search labels…"
-          placeholderTextColor={tokens.ink3}
+        <SearchField
+          placeholder="Search labels"
           value={search}
           onChangeText={(v) => {
             setSearch(v);
             setExpandedLabelId(null);
           }}
-          style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
         />
         {grouped.length === 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 10 }}>
+          <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.md }]}>
             {search ? 'No labels match that search.' : 'No expense labels yet — add one from the Chart of accounts.'}
           </Text>
         ) : (
@@ -370,24 +360,40 @@ export function PlanScreen() {
             <View key={category}>
               <View style={[styles.groupHeader, { backgroundColor: tokens.surface2 }]}>
                 <Text style={[styles.groupLabel, { color: tokens.ink }]}>{category}</Text>
-                <Text style={[styles.groupTotal, { color: tokens.ink2, fontVariant: ['tabular-nums'] }]}>
+                <Text style={[styles.groupTotal, tabular, { color: tokens.ink2 }]}>
                   {formatMoney(rows.reduce((s, l) => s + (budgetByLabel.get(l.id)?.planned_cents ?? 0), 0), currency)} planned
                 </Text>
               </View>
-              {rows.map((l) => {
+              {rows.map((l, i) => {
                 const planned = budgetByLabel.get(l.id)?.planned_cents ?? 0;
                 const spent = spentByLabel.get(l.id) ?? 0;
                 const over = planned > 0 && spent > planned;
                 const expanded = expandedLabelId === l.id;
                 return (
-                  <View key={l.id} style={{ borderTopColor: tokens.line, borderTopWidth: 1, paddingVertical: 10 }}>
+                  <View
+                    key={l.id}
+                    style={i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null}
+                  >
                     <Pressable
                       onPress={() => setExpandedLabelId(expanded ? null : l.id)}
-                      style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                      style={({ pressed }) => [
+                        styles.labelRow,
+                        { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+                      ]}
                     >
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>{l.label}</Text>
-                        <Text style={{ color: over ? tokens.danger : tokens.ink2, fontSize: 12.5, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
+                          {l.label}
+                        </Text>
+                        <Text
+                          style={[
+                            type.footnote,
+                            tabular,
+                            { color: over ? tokens.danger : tokens.ink2, marginTop: 1, marginBottom: 6 },
+                          ]}
+                        >
                           {formatMoney(spent, currency)} spent of {formatMoney(planned, currency)}
                           {over ? ' · over budget' : ''}
                           {planned > 0 ? ` · ${formatMoney(Math.max(0, planned - spent), currency)} left` : ''}
@@ -395,7 +401,11 @@ export function PlanScreen() {
                         </Text>
                         <Bar fill={planned > 0 ? spent / planned : 0} color={over ? tokens.danger : tokens.needs} />
                       </View>
-                      <Text style={{ color: tokens.ink3, fontSize: 16 }}>{expanded ? '⌄' : '›'}</Text>
+                      <Ionicons
+                        name={expanded ? 'chevron-down' : 'chevron-forward'}
+                        size={18}
+                        color={tokens.ink3}
+                      />
                     </Pressable>
                     {expanded && householdId && monthRow ? (
                       <LabelBudgetEditor
@@ -420,10 +430,9 @@ export function PlanScreen() {
         )}
       </Card>
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: space.lg }}>
         <InfoTip label="How the plan works" text="Income and split changes update Home, Savings, and Year at once." />
       </View>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
@@ -478,33 +487,34 @@ function LabelBudgetEditor({
   };
 
   return (
-    <View style={{ marginTop: 10 }}>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+    <View style={{ paddingBottom: space.md }}>
+      <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: space.xs }]}>
         {formatMoney(spent, currency)} spent this month · {label.category}
       </Text>
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Need or want?</Text>
-      <View style={{ marginTop: 8 }}>
-        <SegControl options={['Needs', 'Wants'] as const} value={needsWants} onChange={setNeedsWants} />
-      </View>
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Planned monthly amount</Text>
-      <TextInput
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-      />
+      <FieldLabel>Need or want?</FieldLabel>
+      <SegControl options={['Needs', 'Wants'] as const} value={needsWants} onChange={setNeedsWants} />
+      <FieldLabel>Planned monthly amount</FieldLabel>
+      <TextField amount value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       <ErrorText message={error} />
       <PrimaryButton label={busy ? 'Saving…' : 'Save planned amount'} disabled={busy} onPress={save} />
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>This month&apos;s transactions</Text>
+      <FieldLabel>This month&apos;s transactions</FieldLabel>
       {transactions.length === 0 ? (
-        <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>Nothing logged against this label yet.</Text>
+        <Text style={[type.footnote, { color: tokens.ink2 }]}>Nothing logged against this label yet.</Text>
       ) : (
-        transactions.map((t) => (
-          <View key={t.id} style={[styles.txRow, { borderTopColor: tokens.line }]}>
-            <Text style={{ color: tokens.ink, fontSize: 14, flex: 1 }} numberOfLines={1}>
+        transactions.map((t, i) => (
+          <View
+            key={t.id}
+            style={[
+              styles.txRow,
+              i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+            ]}
+          >
+            <Text style={[type.callout, { color: tokens.ink, flex: 1 }]} numberOfLines={1}>
               {t.merchant || t.description}
             </Text>
-            <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{formatMoney(t.amount_cents, currency)}</Text>
+            <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>
+              {formatMoney(t.amount_cents, currency)}
+            </Text>
           </View>
         ))
       )}
@@ -513,19 +523,48 @@ function LabelBudgetEditor({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  groupHeader: { alignItems: 'baseline', borderRadius: 8, flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingHorizontal: 10, paddingVertical: 8 },
-  groupLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
-  groupTotal: { fontSize: 12, fontWeight: '600' },
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  inlineInput: { borderRadius: 8, borderWidth: 1, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6 },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 },
-  navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
-  navRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  srcRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 8, paddingVertical: 10 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  txRow: { borderTopWidth: 1, flexDirection: 'row', gap: 10, paddingVertical: 8 },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
+  groupHeader: {
+    alignItems: 'baseline',
+    borderRadius: radius.band,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: space.xl,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  groupLabel: { ...type.footnote, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
+  groupTotal: { ...type.caption, fontWeight: '600' },
+  labelRow: {
+    alignItems: 'center',
+    borderRadius: radius.smallButton,
+    flexDirection: 'row',
+    gap: space.md,
+    marginHorizontal: -space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.md,
+  },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md },
+  srcRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
+  subHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: space.xs,
+  },
+  txRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.md,
+    minHeight: 44,
+    paddingVertical: space.sm,
+  },
 });

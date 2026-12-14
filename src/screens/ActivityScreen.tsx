@@ -8,18 +8,12 @@
  * is nothing else to keep).
  */
 import { useCallback, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { RootStackNavigation } from '../navigation/AppNavigator';
 import { useTheme } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { dollarsToCents, formatDate, formatMoney, formatMonth, todayIso } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import {
@@ -32,7 +26,7 @@ import {
 import { deleteTransaction, updateTransaction } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultError, shiftMonth, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, FieldLabel, IconButton, InfoTip, LoadingView, MonthSwitcher, OverflowMenu, PrimaryButton, RowButton, ScreenHeader, SmallButton, TextField, TextLink } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Account, Label, OpenItem, Transaction } from '../lib/types';
 
@@ -185,17 +179,13 @@ export function ActivityScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: tokens.ink }]}>Activity</Text>
-        <View style={styles.navRow}>
-          <Pressable onPress={() => setMonth((m) => shiftMonth(m, -1))} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>‹</Text>
-          </Pressable>
-          <Text style={{ color: tokens.ink, fontWeight: '700', alignSelf: 'center' }}>{formatMonth(month)}</Text>
-          <Pressable onPress={() => setMonth((m) => shiftMonth(m, 1))} style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}>
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
-          </Pressable>
-        </View>
+      <ScreenHeader title="Activity" />
+      <View style={styles.subHeader}>
+        <MonthSwitcher
+          label={formatMonth(month)}
+          onPrev={() => setMonth((m) => shiftMonth(m, -1))}
+          onNext={() => setMonth((m) => shiftMonth(m, 1))}
+        />
       </View>
       <ErrorText message={error} />
 
@@ -206,33 +196,36 @@ export function ActivityScreen() {
             right="waiting on a receipt"
             info="Parked charges stay unlabeled until the receipt shows up — then split them into labelled rows from the Add sheet. Never park a charge in a catch-all label."
           />
-          {openItems.map((item) => (
-            <View key={item.id} style={[styles.openRow, { borderTopColor: tokens.line }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>{item.description}</Text>
-                <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
+          {openItems.map((item, i) => (
+            <View
+              key={item.id}
+              style={[
+                styles.openRow,
+                i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+              ]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
+                  {item.description}
+                </Text>
+                <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]}>
                   {item.item_date ? formatDate(item.item_date, dateFormat) : 'No date'}
                   {item.source ? ` · ${item.source}` : ''}
                 </Text>
               </View>
-              <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+              <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>
                 {item.amount_cents != null ? formatMoney(item.amount_cents, currency) : '—'}
               </Text>
-              <Pressable onPress={() => splitItem(item)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
-                <Text style={{ color: tokens.brand, fontSize: 12.5, fontWeight: '700' }}>Receipt in</Text>
-              </Pressable>
+              <SmallButton label="Receipt in" variant="tinted" onPress={() => splitItem(item)} />
               {confirmDeleteItemId === item.id ? (
-                <Pressable onPress={() => deleteItem(item)} style={[styles.smallBtn, { backgroundColor: tokens.dangerSoft }]}>
-                  <Text style={{ color: tokens.danger, fontSize: 12.5, fontWeight: '700' }}>Delete?</Text>
-                </Pressable>
+                <SmallButton label="Delete?" variant="dangerTinted" onPress={() => deleteItem(item)} />
               ) : (
-                <Pressable
-                  accessibilityLabel={`Delete ${item.description}`}
+                <IconButton
+                  icon="close"
+                  label={`Delete ${item.description}`}
                   onPress={() => setConfirmDeleteItemId(item.id)}
-                  style={{ borderColor: tokens.line, borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 }}
-                >
-                  <Text style={{ color: tokens.ink2, fontSize: 14, fontWeight: '700' }}>×</Text>
-                </Pressable>
+                  color={tokens.ink2}
+                />
               )}
             </View>
           ))}
@@ -243,47 +236,32 @@ export function ActivityScreen() {
         <CardTitle title="Park a charge" />
         {parking ? (
           <>
-            <TextInput
-              placeholder="Store or description"
-              placeholderTextColor={tokens.ink3}
-              value={parkDesc}
-              onChangeText={setParkDesc}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Amount (e.g. 42.50)"
-              placeholderTextColor={tokens.ink3}
-              value={parkAmount}
-              onChangeText={setParkAmount}
-              keyboardType="decimal-pad"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Date (YYYY-MM-DD)"
-              placeholderTextColor={tokens.ink3}
-              value={parkDate}
-              onChangeText={setParkDate}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+            <View style={{ gap: space.sm }}>
+              <TextField placeholder="Store or description" value={parkDesc} onChangeText={setParkDesc} />
+              <TextField
+                amount
+                placeholder="Amount (e.g. 42.50)"
+                value={parkAmount}
+                onChangeText={setParkAmount}
+                keyboardType="decimal-pad"
+              />
+              <TextField placeholder="Date (YYYY-MM-DD)" value={parkDate} onChangeText={setParkDate} />
+            </View>
             <PrimaryButton label={parkBusy ? 'Parking…' : 'Park it'} disabled={!parkDesc.trim() || parkBusy} onPress={parkItem} />
-            <Pressable onPress={() => setParking(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setParking(false)} />
           </>
         ) : (
-          <Pressable onPress={() => setParking(true)} style={{ paddingVertical: 6 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>
-              + Park a charge while you wait on the receipt
-            </Text>
-          </Pressable>
+          <TextLink label="+ Park a charge while you wait on the receipt" onPress={() => setParking(true)} />
         )}
       </Card>
 
-      <RowButton
-        title="Reimbursement Log"
-        subtitle="Gross amounts, for taxes — refunds never appear here"
-        onPress={() => navigation.navigate('ReimbursementLog')}
-      />
+      <Card>
+        <RowButton
+          title="Reimbursement Log"
+          subtitle="Gross amounts, for taxes — refunds never appear here"
+          onPress={() => navigation.navigate('ReimbursementLog')}
+        />
+      </Card>
 
       {noMonth ? (
         <Card>
@@ -297,15 +275,25 @@ export function ActivityScreen() {
         sortedDates.map((date) => (
           <View key={date}>
             <Text style={[styles.dateHeader, { color: tokens.ink2 }]}>{formatDate(date, dateFormat)}</Text>
-            <View style={[styles.group, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
-              {groups.get(date)!.map((t) => (
-                <TransactionRow key={t.id} t={t} currency={currency} onPress={() => setSelected(t)} />
+            <View
+              style={[
+                styles.group,
+                { backgroundColor: tokens.surface, borderColor: tokens.line, shadowColor: tokens.ink },
+              ]}
+            >
+              {groups.get(date)!.map((t, i) => (
+                <TransactionRow
+                  key={t.id}
+                  t={t}
+                  currency={currency}
+                  separator={i > 0}
+                  onPress={() => setSelected(t)}
+                />
               ))}
             </View>
           </View>
         ))
       )}
-      <View style={{ height: 24 }} />
 
       <TransactionSheet
         transaction={selected}
@@ -326,34 +314,55 @@ export function ActivityScreen() {
 function TransactionRow({
   t,
   currency,
+  separator,
   onPress,
 }: {
   t: Transaction;
   currency: Parameters<typeof formatMoney>[1];
+  separator?: boolean;
   onPress: () => void;
 }) {
   const { tokens } = useTheme();
   const label = t.label;
   const negative = t.amount_cents < 0;
+  const tags = [
+    ...(negative ? [{ text: 'Negative', bg: tokens.dangerSoft, fg: tokens.danger }] : []),
+    ...(t.kind !== 'standard' ? [{ text: t.kind, bg: tokens.surface2, fg: tokens.ink2 }] : []),
+  ];
   return (
-    <Pressable onPress={onPress} style={[styles.row, { borderTopColor: tokens.line }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+      ]}
+    >
+      {separator ? <View style={[styles.rowSeparator, { backgroundColor: tokens.line }]} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }} numberOfLines={1}>
+        <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
           {t.merchant || t.description}
         </Text>
-        <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>
+        <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={1}>
           {[label?.label, t.account?.name].filter(Boolean).join(' · ') || 'No label'}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 5 }}>
-          {negative ? (
-            <Text style={[styles.tag, { backgroundColor: tokens.dangerSoft, color: tokens.danger }]}>Negative</Text>
-          ) : null}
-          {t.kind !== 'standard' ? (
-            <Text style={[styles.tag, { backgroundColor: tokens.surface2, color: tokens.ink2 }]}>{t.kind}</Text>
-          ) : null}
-        </View>
+        {tags.length > 0 ? (
+          <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+            {tags.map((tag) => (
+              <Text key={tag.text} style={[styles.tag, { backgroundColor: tag.bg, color: tag.fg }]}>
+                {tag.text}
+              </Text>
+            ))}
+          </View>
+        ) : null}
       </View>
-      <Text style={{ color: negative ? tokens.danger : tokens.ink, fontSize: 14.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <Text
+        style={[
+          type.callout,
+          tabular,
+          { color: negative ? tokens.danger : tokens.ink, fontWeight: '600' },
+        ]}
+      >
         {formatMoney(t.amount_cents, currency)}
       </Text>
     </Pressable>
@@ -453,13 +462,26 @@ function TransactionSheet({
   };
 
   return (
-    <Modal visible={!!transaction} animationType="slide" onRequestClose={onClose}>
-      <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.sheet}>
-        <Text style={[styles.sheetTitle, { color: tokens.ink }]}>Transaction</Text>
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
-          {formatDate(transaction.txn_date, dateFormat)} · {transaction.label?.label ?? 'No label'} ·{' '}
-          {formatMoney(transaction.amount_cents, currency)}
-        </Text>
+    <Modal visible={!!transaction} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.sheetBackdrop}>
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Close"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+        />
+        <View style={[styles.sheet, { backgroundColor: tokens.bg }]}>
+          <View style={[styles.grabber, { backgroundColor: tokens.ink3 }]} />
+          <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
+            <View style={styles.sheetHeader}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.title2, { color: tokens.ink }]}>Transaction</Text>
+                <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: 2 }]}>
+                  {formatDate(transaction.txn_date, dateFormat)} · {transaction.label?.label ?? 'No label'} ·{' '}
+                  {formatMoney(transaction.amount_cents, currency)}
+                </Text>
+              </View>
+              <IconButton icon="close-circle" label="Close" onPress={onClose} color={tokens.ink3} />
+            </View>
         {transaction.amount_cents < 0 ? (
           <InfoTip
             label="What does Negative mean?"
@@ -467,53 +489,79 @@ function TransactionSheet({
           />
         ) : null}
 
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Description</Text>
-        <TextInput value={description} onChangeText={setDescription} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Merchant</Text>
-        <TextInput value={merchant} onChangeText={setMerchant} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Amount (absolute value; the +/− stays as logged)</Text>
-        <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Date (YYYY-MM-DD)</Text>
-        <TextInput value={date} onChangeText={setDate} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
+        <FieldLabel>Description</FieldLabel>
+        <TextField value={description} onChangeText={setDescription} />
+        <FieldLabel>Merchant</FieldLabel>
+        <TextField value={merchant} onChangeText={setMerchant} />
+        <FieldLabel>Amount (absolute value; the +/− stays as logged)</FieldLabel>
+        <TextField amount value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+        <FieldLabel>Date (YYYY-MM-DD)</FieldLabel>
+        <TextField value={date} onChangeText={setDate} />
 
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Label</Text>
-        <View style={{ gap: 6 }}>
+        <FieldLabel>Label</FieldLabel>
+        <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
           {labels
             .filter((l) => l.is_active)
-            .map((l) => (
+            .map((l, i) => (
               <Pressable
                 key={l.id}
                 onPress={() => setLabelId(l.id)}
-                style={[styles.pick, { backgroundColor: labelId === l.id ? tokens.brandSoft : tokens.surface, borderColor: tokens.line }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: labelId === l.id }}
+                style={({ pressed }) => [
+                  styles.pick,
+                  { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+                ]}
               >
-                <Text style={{ color: labelId === l.id ? tokens.brand : tokens.ink, fontWeight: '600' }}>
+                {i > 0 ? <View style={[styles.rowSeparator, { backgroundColor: tokens.line }]} /> : null}
+                <Text
+                  style={[
+                    type.callout,
+                    { color: labelId === l.id ? tokens.brand : tokens.ink, flex: 1, fontWeight: '600' },
+                  ]}
+                  numberOfLines={1}
+                >
                   {l.label} · {l.section}
                 </Text>
+                {labelId === l.id ? <Ionicons name="checkmark" size={20} color={tokens.brand} /> : null}
               </Pressable>
             ))}
         </View>
 
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Account</Text>
-        <View style={{ gap: 6 }}>
+        <FieldLabel>Account</FieldLabel>
+        <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
           {accounts
             .filter((a) => a.is_active)
-            .map((a) => (
+            .map((a, i) => (
               <Pressable
                 key={a.id}
                 onPress={() => setAccountId(a.id)}
-                style={[styles.pick, { backgroundColor: accountId === a.id ? tokens.brandSoft : tokens.surface, borderColor: tokens.line }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: accountId === a.id }}
+                style={({ pressed }) => [
+                  styles.pick,
+                  { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+                ]}
               >
-                <Text style={{ color: accountId === a.id ? tokens.brand : tokens.ink, fontWeight: '600' }}>
+                {i > 0 ? <View style={[styles.rowSeparator, { backgroundColor: tokens.line }]} /> : null}
+                <Text
+                  style={[
+                    type.callout,
+                    { color: accountId === a.id ? tokens.brand : tokens.ink, flex: 1, fontWeight: '600' },
+                  ]}
+                  numberOfLines={1}
+                >
                   {a.name}
                   {a.last_four ? ` ··${a.last_four}` : ''}
                 </Text>
+                {accountId === a.id ? <Ionicons name="checkmark" size={20} color={tokens.brand} /> : null}
               </Pressable>
             ))}
         </View>
 
         <ErrorText message={error} />
         <PrimaryButton label={busy ? 'Saving…' : 'Save changes'} disabled={busy} onPress={save} />
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: space.sm }}>
           <OverflowMenu
             items={[
               {
@@ -525,30 +573,109 @@ function TransactionSheet({
             ]}
           />
         </View>
-        <Pressable onPress={onClose} style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Close</Text>
-        </Pressable>
-        <View style={{ height: 32 }} />
-      </ScrollView>
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  dateHeader: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginTop: 16, textTransform: 'uppercase' },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  group: { borderRadius: 14, borderWidth: 1, marginTop: 6, overflow: 'hidden' },
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 6, paddingHorizontal: 12, paddingVertical: 10 },
-  navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
-  navRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  openRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 10, marginTop: 10, paddingTop: 10 },
-  pick: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
-  row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
-  sheet: { padding: 20 },
-  sheetTitle: { fontSize: 22, fontWeight: '800' },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  tag: { borderRadius: 6, fontSize: 11, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
+  dateHeader: {
+    ...type.footnote,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    marginLeft: space.lg,
+    marginTop: space.xxl,
+    marginBottom: space.sm,
+    textTransform: 'uppercase',
+  },
+  grabber: {
+    alignSelf: 'center',
+    borderRadius: 3,
+    height: 5,
+    marginTop: space.sm,
+    opacity: 0.5,
+    width: 36,
+  },
+  group: {
+    borderRadius: radius.card,
+    borderWidth: hairline,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  openRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
+  pick: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    position: 'relative',
+  },
+  pickGroup: {
+    borderRadius: radius.card,
+    borderWidth: hairline,
+    overflow: 'hidden',
+  },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.md,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    position: 'relative',
+  },
+  rowSeparator: {
+    height: hairline,
+    left: space.lg,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  sheet: {
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    maxHeight: '92%',
+    overflow: 'hidden',
+  },
+  sheetBackdrop: {
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetContent: { padding: space.lg, paddingBottom: space.xxxl },
+  sheetHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: space.md,
+    justifyContent: 'space-between',
+  },
+  subHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: space.xs,
+  },
+  tag: {
+    ...type.caption2,
+    borderRadius: radius.tag,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
 });

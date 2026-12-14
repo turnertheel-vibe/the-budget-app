@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, space, tabular, type } from '../design';
 import { formatDate, formatMoney } from '../lib/money';
 import { listLabels, listReimbursements } from '../lib/queries';
 import { useHousehold } from '../components/useBudget';
@@ -52,7 +53,6 @@ export function ReimbursementLogScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
-      <Text style={[styles.title, { color: tokens.ink }]}>Reimbursement Log</Text>
       <InfoTip
         label="How the log works"
         text="Gross amounts, for taxes. A reimbursement is logged as a negative entry on the label it offsets — use the +/− toggle in the Add sheet. Refunds never appear here."
@@ -64,39 +64,47 @@ export function ReimbursementLogScreen() {
         {entries.length === 0 ? (
           <EmptyState title="No reimbursements yet" body="When someone pays you back, log it as a negative entry on the label it offsets with a note starting REIMB." />
         ) : (
-          entries.map((e) => (
-            <View key={e.id} style={[styles.row, { borderTopColor: tokens.line }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }} numberOfLines={1}>
+          entries.map((e, i) => (
+            <View
+              key={e.id}
+              style={[
+                styles.row,
+                i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+              ]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
                   {e.description}
                 </Text>
-                <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
+                <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]}>
                   {formatDate(e.date_received, dateFormat)}
                   {e.paid_by ? ` · Paid by ${e.paid_by}` : ''}
                   {e.offsets_label_id ? ` · Offsets ${labelName(e.offsets_label_id)}` : ''}
                 </Text>
                 {e.source_link ? (
-                  <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>
+                  <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={1}>
                     Source: {e.source_link}
                   </Text>
                 ) : null}
                 {e.notes ? (
-                  <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }} numberOfLines={2}>
+                  <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={2}>
                     {e.notes}
                   </Text>
                 ) : null}
               </View>
-              <View style={{ alignItems: 'flex-end', marginLeft: 10 }}>
-                <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+              <View style={{ alignItems: 'flex-end', marginLeft: space.md }}>
+                <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>
                   {formatMoney(e.gross_amount_cents, currency)}
                 </Text>
                 <Text
-                  style={{
-                    color: e.status === 'resolved' ? tokens.brand : tokens.wants,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    marginTop: 2,
-                  }}
+                  style={[
+                    type.caption,
+                    {
+                      color: e.status === 'resolved' ? tokens.brand : tokens.wants,
+                      fontWeight: '700',
+                      marginTop: 2,
+                    },
+                  ]}
                 >
                   {e.status === 'resolved' ? 'Resolved' : 'Open'}
                 </Text>
@@ -105,13 +113,16 @@ export function ReimbursementLogScreen() {
           ))
         )}
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  row: { borderTopWidth: 1, flexDirection: 'row', gap: 8, paddingVertical: 12 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  container: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxxl },
+  row: {
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
 });

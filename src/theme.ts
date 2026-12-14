@@ -98,6 +98,8 @@ export interface ThemeTokens {
   unallocated: string;
   danger: string;
   dangerSoft: string;
+  /** Text sitting on a saturated fill (progress bars, hero). */
+  onFill: string;
   tabBarBg: string;
 }
 
@@ -132,6 +134,21 @@ export function lighten(hex: string, amount: number): string {
 export function darken(hex: string, amount: number): string {
   const [r, g, b] = hexToRgb(hex);
   return rgbToHex(r * (1 - amount), g * (1 - amount), b * (1 - amount));
+}
+
+/** A hex color at the given opacity, as rgba() — for materials over content. */
+export function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** Relative luminance (0–1), for picking readable text on a fill. */
+export function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 export function isValidHex(value: string): boolean {
@@ -218,7 +235,10 @@ export function buildTokens(colors: ThemeColors, mode: ColorSchemeMode): ThemeTo
       unallocated: '#4A4632',
       danger: '#E79A76',
       dangerSoft: '#46291C',
-      tabBarBg: 'rgba(34, 32, 22, 0.94)',
+      // Dark-mode fills are lightened accents, so text on them goes dark.
+      onFill: '#232A16',
+      // Translucent material: content blurs through on web (backdrop-filter).
+      tabBarBg: 'rgba(34, 32, 22, 0.72)',
     };
   }
   return {
@@ -227,11 +247,12 @@ export function buildTokens(colors: ThemeColors, mode: ColorSchemeMode): ThemeTo
     surface: colors.card,
     surface2: '#F0ECDD',
     ink: '#33382A',
-    ink2: '#6D7260',
-    ink3: '#A09A86',
+    ink2: '#5F6650',
+    ink3: '#8F8871',
     line: '#E4DDC9',
     brand: colors.brand,
-    brandInk: '#FFFFFF',
+    // White on a deep brand; dark ink if a custom scheme picks a light one.
+    brandInk: luminance(colors.brand) > 0.35 ? '#33382A' : '#FFFFFF',
     brandSoft: '#E6ECD9',
     needs: colors.needs,
     needsSoft: '#E9EDDC',
@@ -242,7 +263,8 @@ export function buildTokens(colors: ThemeColors, mode: ColorSchemeMode): ThemeTo
     unallocated: '#D8D2BD',
     danger: '#B4552F',
     dangerSoft: '#F8E7DC',
-    tabBarBg: 'rgba(255, 253, 247, 0.92)',
+    onFill: '#FFFFFF',
+    tabBarBg: withAlpha(colors.card, 0.72),
   };
 }
 

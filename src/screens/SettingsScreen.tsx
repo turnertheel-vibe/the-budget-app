@@ -6,7 +6,8 @@
  * Month-start day is NOT here — deferred by Turner.
  */
 import { useCallback, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { RootStackNavigation } from '../navigation/AppNavigator';
@@ -26,7 +27,8 @@ import {
 import { getMonth } from '../lib/queries';
 import { logAudit, saveHouseholdPreferences } from '../lib/queries';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton, SegControl } from '../components/ui';
+import { hairline, minTarget, radius, space, tabular, type } from '../design';
+import { Card, CardTitle, Chip, ErrorText, FieldLabel, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, RowButton, ScreenHeader, SegControl, SmallButton, TextField, TextLink } from '../components/ui';
 import type { AuditLogEntry, Currency, DateFormat, HouseholdMember, JanuaryReminderTiming } from '../lib/types';
 
 const AI_MODIFY_KEY = '@budget-app/ai-modify';
@@ -298,9 +300,9 @@ export function SettingsScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <Text style={[styles.title, { color: tokens.ink }]}>Settings</Text>
+      <ScreenHeader title="Settings" />
       <ErrorText message={error} />
-      {savedMsg ? <Text style={{ color: tokens.brand, fontSize: 13, marginTop: 8 }}>{savedMsg}</Text> : null}
+      {savedMsg ? <Text style={[type.footnote, { color: tokens.brand, fontWeight: '600', marginTop: space.sm }]}>{savedMsg}</Text> : null}
 
       <Card>
         <CardTitle title="Appearance" info="Per-device — it never leaves this phone." />
@@ -317,53 +319,44 @@ export function SettingsScreen() {
           right={`${members.length} member${members.length === 1 ? '' : 's'}`}
           info="Removing a member never deletes household data, and a household always keeps at least one owner."
         />
-        {members.map((m) => (
-          <View key={m.user_id} style={[styles.memberRow, { borderTopColor: tokens.line }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>
+        {members.map((m, i) => (
+          <View
+            key={m.user_id}
+            style={[styles.memberRow, i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null]}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
                 {m.profile?.display_name ?? m.user_id}
               </Text>
-              <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
+              <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]}>
                 {m.role === 'owner' ? 'Owner' : 'Member'}
                 {ownerCount === 1 && m.role === 'owner' ? ' · the household’s only owner' : ''}
               </Text>
             </View>
             {m.role === 'owner' ? (
-              <Pressable
-                onPress={() => changeRole(m, 'member')}
-                disabled={ownerCount <= 1}
-                style={[styles.smallBtn, { backgroundColor: tokens.surface2 }]}
-              >
-                <Text style={{ color: ownerCount <= 1 ? tokens.ink3 : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-                  Make member
-                </Text>
-              </Pressable>
+              <SmallButton label="Make member" variant="neutral" disabled={ownerCount <= 1} onPress={() => changeRole(m, 'member')} />
             ) : (
-              <Pressable onPress={() => changeRole(m, 'owner')} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
-                <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Make owner</Text>
-              </Pressable>
+              <SmallButton label="Make owner" variant="tinted" onPress={() => changeRole(m, 'owner')} />
             )}
             <OverflowMenu items={[{ label: 'Remove member', danger: true, onPress: () => removeMember(m) }]} />
           </View>
         ))}
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Invite by email</Text>
-        <TextInput
+        <FieldLabel>Invite by email</FieldLabel>
+        <TextField
           placeholder="person@example.com"
-          placeholderTextColor={tokens.ink3}
           value={inviteEmail}
           onChangeText={setInviteEmail}
           autoCapitalize="none"
           keyboardType="email-address"
-          style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
         />
         <PrimaryButton label="Send invite" disabled={!inviteEmail.trim()} onPress={invite} />
-        {inviteMsg ? <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>{inviteMsg}</Text> : null}
+        {inviteMsg ? <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>{inviteMsg}</Text> : null}
       </Card>
 
       <Card>
         <CardTitle title="AI access" />
         <View style={styles.toggleRow}>
-          <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600', flex: 1 }}>
+          <Text style={[type.callout, { color: tokens.ink, flex: 1, fontWeight: '600' }]}>
             Agents can modify data
           </Text>
           <SegControl
@@ -382,23 +375,23 @@ export function SettingsScreen() {
         />
         <RowButton title="View agent instructions" subtitle="The shared manual every agent takes in on connection" onPress={() => setShowInstructions(!showInstructions)} />
         {showInstructions ? (
-          <Text selectable style={{ color: tokens.ink2, fontSize: 13, lineHeight: 19, marginTop: 8 }}>
+          <Text selectable style={[type.footnote, { color: tokens.ink2, marginTop: space.sm, paddingBottom: space.sm }]}>
             {AGENT_INSTRUCTIONS}
           </Text>
         ) : null}
         <RowButton
+          separator
           title="Receipts location"
           subtitle={receiptsLocation || 'Not set — tap to set where receipts live'}
           onPress={() => setReceiptsEditing(!receiptsEditing)}
         />
         {receiptsEditing ? (
           <View>
-            <TextInput
+            <TextField
               placeholder="e.g. Drive / Receipts_Storage, or a folder path"
-              placeholderTextColor={tokens.ink3}
               value={receiptsLocation}
               onChangeText={setReceiptsLocation}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
+              style={{ marginTop: space.sm }}
             />
             <PrimaryButton
               label="Save receipts location"
@@ -413,14 +406,19 @@ export function SettingsScreen() {
             />
           </View>
         ) : null}
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Recent agent activity</Text>
+        <FieldLabel>Recent agent activity</FieldLabel>
         {audit.length === 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>No agent activity logged yet.</Text>
+          <Text style={[type.footnote, { color: tokens.ink2 }]}>No agent activity logged yet.</Text>
         ) : (
-          audit.slice(0, 10).map((a) => (
-            <View key={a.id} style={[styles.auditRow, { borderTopColor: tokens.line }]}>
-              <Text style={{ color: tokens.ink, fontSize: 13.5, fontWeight: '600', flex: 1 }}>{a.action}</Text>
-              <Text style={{ color: tokens.ink3, fontSize: 12 }}>
+          audit.slice(0, 10).map((a, i) => (
+            <View
+              key={a.id}
+              style={[styles.auditRow, i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null]}
+            >
+              <Text style={[type.callout, { color: tokens.ink, flex: 1, fontWeight: '600', minWidth: 0 }]}>
+                {a.action}
+              </Text>
+              <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>
                 {a.created_at.slice(0, 10)}
               </Text>
             </View>
@@ -431,47 +429,64 @@ export function SettingsScreen() {
       <Card>
         <CardTitle title="Theme" right={customColors ? 'Custom' : preset.name} />
         <View style={styles.presetGrid}>
-          {THEME_PRESETS.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => setPreset(p.id)}
-              style={[
-                styles.preset,
-                {
-                  backgroundColor: p.colors.bg,
-                  borderColor: preset.id === p.id && !customColors ? tokens.brand : tokens.line,
-                  borderWidth: preset.id === p.id && !customColors ? 2 : 1,
-                },
-              ]}
-            >
-              <View style={{ flexDirection: 'row', gap: 4 }}>
-                {[p.colors.brand, p.colors.needs, p.colors.wants].map((c) => (
-                  <View key={c} style={{ backgroundColor: c, borderRadius: 6, height: 12, width: 12 }} />
-                ))}
-              </View>
-              <Text style={{ color: '#33382A', fontSize: 12.5, fontWeight: '700', marginTop: 6 }}>{p.name}</Text>
-            </Pressable>
-          ))}
+          {THEME_PRESETS.map((p) => {
+            const selected = preset.id === p.id && !customColors;
+            return (
+              <Pressable
+                key={p.id}
+                onPress={() => setPreset(p.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.preset,
+                  {
+                    backgroundColor: p.colors.bg,
+                    borderColor: selected ? tokens.brand : tokens.line,
+                    borderWidth: selected ? 2 : hairline,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', gap: space.xs }}>
+                  {[p.colors.brand, p.colors.needs, p.colors.wants].map((c) => (
+                    <View key={c} style={{ backgroundColor: c, borderRadius: 6, height: 12, width: 12 }} />
+                  ))}
+                </View>
+                <Text style={[type.caption, { color: '#33382A', fontWeight: '700', marginTop: 6 }]}>{p.name}</Text>
+                {selected ? (
+                  <View style={[styles.presetCheck, { backgroundColor: tokens.brand }]}>
+                    <Ionicons name="checkmark" size={13} color={tokens.brandInk} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </View>
-        <Pressable onPress={() => setAdvanced(!advanced)} style={{ paddingVertical: 8 }}>
-          <Text style={{ color: tokens.brand, fontWeight: '700' }}>
-            {advanced ? 'Hide Advanced ▲' : 'Advanced — custom hex & agent paste ▼'}
+        <Pressable
+          onPress={() => setAdvanced(!advanced)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: advanced }}
+          style={({ pressed }) => [styles.advancedToggle, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Text style={[type.subhead, { color: tokens.brand, fontWeight: '600' }]}>
+            {advanced ? 'Hide Advanced' : 'Advanced — custom hex & agent paste'}
           </Text>
+          <Ionicons name={advanced ? 'chevron-up' : 'chevron-down'} size={16} color={tokens.brand} />
         </Pressable>
         {advanced ? (
           <View>
             {HEX_FIELDS.map(({ key, label }) => (
               <View key={key} style={styles.hexRow}>
-                <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', width: 96 }}>{label}</Text>
-                <TextInput
+                <Text style={[type.subhead, { color: tokens.ink, fontWeight: '600', width: 96 }]}>{label}</Text>
+                <TextField
+                  amount
                   value={hexDraft[key] || (customColors?.[key] ?? preset.colors[key])}
                   onChangeText={(v) => setHexDraft((d) => ({ ...d, [key]: v }))}
                   autoCapitalize="none"
                   placeholder="#000000"
-                  placeholderTextColor={tokens.ink3}
-                  style={[styles.hexInput, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
+                  style={{ flex: 1 }}
                 />
-                <View style={{ backgroundColor: hexDraft[key] || customColors?.[key] || preset.colors[key], borderRadius: 8, height: 28, width: 28 }} />
+                <View style={{ backgroundColor: hexDraft[key] || customColors?.[key] || preset.colors[key], borderRadius: 8, height: 32, width: 32 }} />
               </View>
             ))}
             <PrimaryButton label="Apply custom colors" onPress={applyHexDraft} />
@@ -479,61 +494,56 @@ export function SettingsScreen() {
               label="Agent paste flow"
               info="Ask your AI agent to describe a theme in words — it replies with five hex codes (Primary, Needs, Wants, Background, Card) or a JSON object. Paste them here; the app never generates themes itself."
             />
-            <TextInput
+            <TextField
               placeholder="#4F6B3A #7D8F5F #C07F45 #ECE7D8 #FFFDF7"
-              placeholderTextColor={tokens.ink3}
               value={pasteText}
               onChangeText={setPasteText}
               multiline
               autoCapitalize="none"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface, minHeight: 64 }]}
+              style={{ marginTop: space.sm, minHeight: 64 }}
             />
             <PrimaryButton label="Apply pasted scheme" disabled={!pasteText.trim()} onPress={applyPaste} />
-            {themeMsg ? <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8 }}>{themeMsg}</Text> : null}
-            <Pressable onPress={async () => { await resetTheme(); setThemeMsg('Back to Sage Meadow.'); }} style={{ alignItems: 'center', paddingVertical: 10 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '700' }}>Reset to Sage Meadow</Text>
-            </Pressable>
+            {themeMsg ? <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>{themeMsg}</Text> : null}
+            <TextLink
+              label="Reset to Sage Meadow"
+              align="center"
+              color={tokens.ink2}
+              onPress={async () => { await resetTheme(); setThemeMsg('Back to Sage Meadow.'); }}
+            />
           </View>
         ) : null}
       </Card>
 
       <Card>
         <CardTitle title="Defaults & formats" />
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Default account for new transactions</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+        <FieldLabel>Default account for new transactions</FieldLabel>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {accounts.map((a) => (
-            <Pressable
+            <Chip
               key={a.id}
+              label={a.name}
+              selected={defaultAccountId === a.id}
               onPress={() => {
                 setDefaultAccountId(a.id);
                 savePrefs({ default_account_id: a.id });
               }}
-              style={[styles.chip, { backgroundColor: defaultAccountId === a.id ? tokens.brand : tokens.surface2 }]}
-            >
-              <Text style={{ color: defaultAccountId === a.id ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-                {a.name}
-              </Text>
-            </Pressable>
+            />
           ))}
-          {accounts.length === 0 ? <Text style={{ color: tokens.ink3, fontSize: 13 }}>No accounts yet — add one from Accounts.</Text> : null}
+          {accounts.length === 0 ? <Text style={[type.footnote, { color: tokens.ink2 }]}>No accounts yet — add one from Accounts.</Text> : null}
         </View>
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Currency</Text>
-        <View style={{ marginTop: 6 }}>
-          <SegControl
-            options={['USD', 'EUR', 'GBP'] as const}
-            value={currency}
-            onChange={(v) => savePrefs({ currency: v })}
-          />
-        </View>
-        <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Date format</Text>
-        <View style={{ marginTop: 6 }}>
-          <SegControl
-            options={['mdy', 'dmy', 'slash', 'iso'] as const}
-            value={dateFormat}
-            onChange={(v) => savePrefs({ date_format: v })}
-          />
-        </View>
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
+        <FieldLabel>Currency</FieldLabel>
+        <SegControl
+          options={['USD', 'EUR', 'GBP'] as const}
+          value={currency}
+          onChange={(v) => savePrefs({ currency: v })}
+        />
+        <FieldLabel>Date format</FieldLabel>
+        <SegControl
+          options={['mdy', 'dmy', 'slash', 'iso'] as const}
+          value={dateFormat}
+          onChange={(v) => savePrefs({ date_format: v })}
+        />
+        <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: space.sm }]}>
           Preview: {formatDate(todayIso(), dateFormat)} · {formatMoney(123456, currency)}
         </Text>
       </Card>
@@ -544,7 +554,7 @@ export function SettingsScreen() {
           label="January goals reminder"
           info="Same reminder you see on the Year tab — it stays until that year's goals are set."
         />
-        <View style={{ marginTop: 6 }}>
+        <View style={{ marginTop: space.sm }}>
           <SegControl
             options={['Jan 1', 'first weekend', 'Jan 15'] as const}
             value={timing}
@@ -552,7 +562,7 @@ export function SettingsScreen() {
           />
         </View>
         <View style={styles.toggleRow}>
-          <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600', flex: 1 }}>Overspending alerts</Text>
+          <Text style={[type.callout, { color: tokens.ink, flex: 1, fontWeight: '600' }]}>Overspending alerts</Text>
           <SegControl
             options={['Off', 'On'] as const}
             value={overspend ? 'On' : 'Off'}
@@ -576,7 +586,7 @@ export function SettingsScreen() {
         />
         <PrimaryButton label="Build CSV export" onPress={exportCsv} />
         {csv ? (
-          <Text selectable style={{ color: tokens.ink2, fontSize: 12, lineHeight: 16, marginTop: 10 }}>
+          <Text selectable style={[type.caption, tabular, { color: tokens.ink2, marginTop: space.md }]}>
             {csv}
           </Text>
         ) : null}
@@ -588,7 +598,7 @@ export function SettingsScreen() {
 
       <Card>
         <CardTitle title="Account" info="Signing out never deletes household data." />
-        <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '600' }}>
+        <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]}>
           {userEmail ? `Signed in with Google as ${userEmail}` : 'Signed in with Google'}
         </Text>
         <PrimaryButton label={signingOut ? 'Signing out…' : 'Sign out'} disabled={signingOut} onPress={doSignOut} />
@@ -597,28 +607,50 @@ export function SettingsScreen() {
       <Card>
         <CardTitle title="More" />
         <RowButton title="Chart of accounts" subtitle="Labels — add, rename, retire" onPress={() => navigation.navigate('Labels')} />
-        <RowButton title="Accounts & statement names" subtitle="Accounts and descriptor mappings" onPress={() => navigation.navigate('Accounts')} />
-        <RowButton title="Monthly plan" subtitle="Projected income, split, budgets by label" onPress={() => navigation.navigate('Main', { screen: 'Plan' } as never)} />
-        <RowButton title="Year overview & goals" subtitle="Annual view, January reminder, reports" onPress={() => navigation.navigate('Main', { screen: 'Year' } as never)} />
-        <RowButton title="Reimbursement Log" subtitle="Gross amounts, for taxes" onPress={() => navigation.navigate('ReimbursementLog')} />
+        <RowButton separator title="Accounts & statement names" subtitle="Accounts and descriptor mappings" onPress={() => navigation.navigate('Accounts')} />
+        <RowButton separator title="Monthly plan" subtitle="Projected income, split, budgets by label" onPress={() => navigation.navigate('Main', { screen: 'Plan' } as never)} />
+        <RowButton separator title="Year overview & goals" subtitle="Annual view, January reminder, reports" onPress={() => navigation.navigate('Main', { screen: 'Year' } as never)} />
+        <RowButton separator title="Reimbursement Log" subtitle="Gross amounts, for taxes" onPress={() => navigation.navigate('ReimbursementLog')} />
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  auditRow: { borderTopWidth: 1, flexDirection: 'row', gap: 10, paddingVertical: 8 },
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  hexInput: { borderRadius: 8, borderWidth: 1, flex: 1, fontSize: 14, paddingHorizontal: 10, paddingVertical: 8 },
-  hexRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 8 },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  memberRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 8, paddingVertical: 10 },
-  preset: { borderRadius: 12, borderWidth: 1, padding: 10, width: '31%' },
-  presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  toggleRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 12 },
+  advancedToggle: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.xs,
+    minHeight: minTarget,
+  },
+  auditRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.md,
+    minHeight: minTarget,
+    paddingVertical: space.sm,
+  },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
+  hexRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+  memberRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: minTarget,
+    paddingVertical: space.md,
+  },
+  preset: { borderRadius: radius.card, minHeight: minTarget, padding: space.md, position: 'relative', width: '31%' },
+  presetCheck: {
+    alignItems: 'center',
+    borderRadius: 10,
+    height: 20,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 6,
+    top: 6,
+    width: 20,
+  },
+  presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+  toggleRow: { alignItems: 'center', flexDirection: 'row', gap: space.md, marginTop: space.md, minHeight: minTarget },
 });

@@ -4,7 +4,7 @@
  * The center (+) is not a tab: it opens the Add Transaction sheet (modal).
  * Stack screens (Labels, Accounts, Reimbursement Log) sit above the tabs.
  */
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -12,6 +12,8 @@ import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '../theme';
+import { hairline, type } from '../design';
+import { PressableScale } from '../components/ui';
 import { MonthProvider } from '../components/MonthContext';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ActivityScreen } from '../screens/ActivityScreen';
@@ -65,16 +67,32 @@ function AddTabButton(props: BottomTabBarButtonProps) {
   const { href: _href, ...rest } = props as BottomTabBarButtonProps & { href?: string };
   return (
     <View style={styles.addWrap}>
-      <Pressable
+      <PressableScale
         {...rest}
         accessibilityRole="button"
         accessibilityLabel="Add transaction"
         onPress={() => navigation.navigate('AddTransaction')}
-        style={[styles.addButton, { backgroundColor: tokens.brand }]}
+        style={[styles.addButton, { backgroundColor: tokens.brand, shadowColor: tokens.brand }]}
       >
         <Ionicons name="add" size={28} color={tokens.brandInk} />
-      </Pressable>
+      </PressableScale>
     </View>
+  );
+}
+
+/**
+ * Translucent material (Apple tab/nav bars): content blurs through on web.
+ * Native gets the same translucent color without blur until expo-blur lands.
+ */
+const materialBlur =
+  Platform.OS === 'web'
+    ? ({ backdropFilter: 'blur(24px) saturate(180%)', WebkitBackdropFilter: 'blur(24px) saturate(180%)' } as object)
+    : null;
+
+/** SF-Symbols discipline: filled glyph when selected, outline when not. */
+function tabIcon(filled: keyof typeof Ionicons.glyphMap, outline: keyof typeof Ionicons.glyphMap) {
+  return ({ color, size, focused }: { color: string; size: number; focused: boolean }) => (
+    <Ionicons name={focused ? filled : outline} size={size} color={color} />
   );
 }
 
@@ -87,24 +105,35 @@ function MainTabs() {
           headerShown: false,
           tabBarActiveTintColor: tokens.brand,
           tabBarInactiveTintColor: tokens.ink2,
-          tabBarStyle: { backgroundColor: tokens.tabBarBg, borderTopColor: tokens.line },
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+          // Floating material bar: content scrolls under it and blurs
+          // through. Screens pad their scroll content bottom to clear it.
+          tabBarStyle: {
+            position: 'absolute',
+            backgroundColor: tokens.tabBarBg,
+            borderTopColor: tokens.line,
+            borderTopWidth: hairline,
+            height: 64,
+            paddingBottom: 8,
+            paddingTop: 6,
+            ...materialBlur,
+          },
+          tabBarLabelStyle: { fontSize: 10, fontWeight: '500' },
         }}
       >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('home', 'home-outline') }}
       />
       <Tab.Screen
         name="Activity"
         component={ActivityScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="receipt-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('receipt', 'receipt-outline') }}
       />
       <Tab.Screen
         name="Plan"
         component={PlanScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="options-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('options', 'options-outline') }}
       />
       <Tab.Screen
         name="Add"
@@ -114,17 +143,17 @@ function MainTabs() {
       <Tab.Screen
         name="Savings"
         component={SavingsScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('wallet', 'wallet-outline') }}
       />
       <Tab.Screen
         name="Year"
         component={YearScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('calendar', 'calendar-outline') }}
       />
       <Tab.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color} /> }}
+        options={{ tabBarIcon: tabIcon('settings', 'settings-outline') }}
       />
       </Tab.Navigator>
     </MonthProvider>
@@ -136,9 +165,16 @@ export function AppNavigator() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: tokens.surface },
-        headerTintColor: tokens.ink,
-        headerTitleStyle: { fontWeight: '700' },
+        // Material nav bar: translucent, brand back chevron, headline
+        // title — the iOS pattern for pushed/modal screens. (headerStyle's
+        // type only admits backgroundColor; the blur rides along for web.)
+        headerStyle: {
+          backgroundColor: tokens.tabBarBg,
+          ...materialBlur,
+        } as { backgroundColor: string },
+        headerTintColor: tokens.brand,
+        headerTitleStyle: { ...type.headline, color: tokens.ink },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: tokens.bg },
       }}
     >
@@ -165,6 +201,10 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     height: 56,
     justifyContent: 'center',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
     width: 56,
   },
   addWrap: {

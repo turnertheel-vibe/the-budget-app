@@ -5,9 +5,10 @@
  * what the twice-monthly statements reconciliation flow matches against.
  */
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, space, type as typeScale } from '../design';
 import { listAccounts, listDescriptorMappings } from '../lib/queries';
 import {
   deleteDescriptorMapping,
@@ -16,7 +17,7 @@ import {
   updateAccount,
 } from '../lib/reference';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
+import { Card, CardTitle, EmptyState, ErrorText, FieldLabel, LoadingView, OverflowMenu, PrimaryButton, SegControl, SmallButton, TextField, TextLink } from '../components/ui';
 import type { Account, AccountType, DescriptorMapping } from '../lib/types';
 
 export function AccountsScreen() {
@@ -150,7 +151,6 @@ export function AccountsScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
-      <Text style={[styles.title, { color: tokens.ink }]}>Accounts &amp; statement names</Text>
       <ErrorText message={error} />
 
       <Card>
@@ -158,56 +158,54 @@ export function AccountsScreen() {
         {accounts.length === 0 ? (
           <EmptyState title="No accounts yet" body="Add the accounts statements come from." />
         ) : (
-          accounts.map((a) => (
-            <View key={a.id} style={[styles.row, { borderTopColor: tokens.line }]}>
+          accounts.map((a, i) => (
+            <View
+              key={a.id}
+              style={[
+                styles.row,
+                i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+              ]}
+            >
               {editing?.id === a.id ? (
                 <View style={{ flex: 1 }}>
-                  <TextInput value={editName} onChangeText={setEditName} style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]} />
-                  <TextInput
-                    value={editNotes}
-                    onChangeText={setEditNotes}
-                    placeholder="Note"
-                    placeholderTextColor={tokens.ink3}
-                    style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]}
-                  />
+                  <View style={{ gap: space.sm }}>
+                    <TextField value={editName} onChangeText={setEditName} />
+                    <TextField value={editNotes} onChangeText={setEditNotes} placeholder="Note" />
+                  </View>
                   <View style={styles.rowActions}>
-                    <Pressable onPress={saveEdit} style={[styles.smallBtn, { backgroundColor: tokens.brand }]}>
-                      <Text style={{ color: tokens.brandInk, fontWeight: '700', fontSize: 13 }}>Save</Text>
-                    </Pressable>
-                    <Pressable onPress={() => setEditing(null)} style={[styles.smallBtn, { backgroundColor: tokens.surface2 }]}>
-                      <Text style={{ color: tokens.ink2, fontWeight: '700', fontSize: 13 }}>Cancel</Text>
-                    </Pressable>
+                    <SmallButton label="Save" variant="filled" onPress={saveEdit} />
+                    <SmallButton label="Cancel" variant="neutral" onPress={() => setEditing(null)} />
                   </View>
                 </View>
               ) : (
                 <>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: a.is_active ? tokens.ink : tokens.ink3, fontSize: 14.5, fontWeight: '600' }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={[typeScale.callout, { color: a.is_active ? tokens.ink : tokens.ink3, fontWeight: '600' }]}
+                      numberOfLines={1}
+                    >
                       {a.name}
                       {a.last_four ? ` ··${a.last_four}` : ''}
                       {!a.is_active ? ' · removed' : ''}
                     </Text>
-                    <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
+                    <Text style={[typeScale.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={1}>
                       {a.account_type === 'credit' ? 'Credit' : 'Debit'}
                       {a.notes ? ` · ${a.notes}` : ''}
                     </Text>
                   </View>
-                  <Pressable
+                  <SmallButton
+                    label="Edit"
+                    variant="tinted"
                     onPress={() => {
                       setEditing(a);
                       setEditName(a.name);
                       setEditNotes(a.notes ?? '');
                     }}
-                    style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}
-                  >
-                    <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Edit</Text>
-                  </Pressable>
+                  />
                   {a.is_active ? (
                     <OverflowMenu items={[{ label: 'Remove account', danger: true, onPress: () => removeAccount(a) }]} />
                   ) : (
-                    <Pressable onPress={() => restoreAccount(a)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
-                      <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Restore</Text>
-                    </Pressable>
+                    <SmallButton label="Restore" variant="tinted" onPress={() => restoreAccount(a)} />
                   )}
                 </>
               )}
@@ -215,46 +213,27 @@ export function AccountsScreen() {
           ))
         )}
         {adding ? (
-          <View style={{ marginTop: 12 }}>
-            <TextInput
-              placeholder="Account name"
-              placeholderTextColor={tokens.ink3}
-              value={name}
-              onChangeText={setName}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Last 4 digits (optional)"
-              placeholderTextColor={tokens.ink3}
-              value={lastFour}
-              onChangeText={(v) => setLastFour(v.replace(/[^0-9]/g, '').slice(0, 4))}
-              keyboardType="number-pad"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Type</Text>
-            <View style={{ marginTop: 6 }}>
-              <SegControl
-                options={['credit', 'debit'] as const}
-                value={type}
-                onChange={setType}
+          <View style={{ marginTop: space.md }}>
+            <View style={{ gap: space.sm }}>
+              <TextField placeholder="Account name" value={name} onChangeText={setName} />
+              <TextField
+                amount
+                placeholder="Last 4 digits (optional)"
+                value={lastFour}
+                onChangeText={(v) => setLastFour(v.replace(/[^0-9]/g, '').slice(0, 4))}
+                keyboardType="number-pad"
               />
             </View>
-            <TextInput
-              placeholder="Note (optional)"
-              placeholderTextColor={tokens.ink3}
-              value={notes}
-              onChangeText={setNotes}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+            <FieldLabel>Type</FieldLabel>
+            <SegControl options={['credit', 'debit'] as const} value={type} onChange={setType} />
+            <View style={{ marginTop: space.md }}>
+              <TextField placeholder="Note (optional)" value={notes} onChangeText={setNotes} />
+            </View>
             <PrimaryButton label="Add account" disabled={!name.trim()} onPress={addAccount} />
-            <Pressable onPress={() => setAdding(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setAdding(false)} />
           </View>
         ) : (
-          <Pressable onPress={() => setAdding(true)} style={{ paddingVertical: 8, marginTop: 4 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add account</Text>
-          </Pressable>
+          <TextLink label="+ Add account" onPress={() => setAdding(true)} />
         )}
       </Card>
 
@@ -264,61 +243,65 @@ export function AccountsScreen() {
           info="When a bank statement shows text like the left, the app resolves it to the right — this is what the twice-monthly statements reconciliation matches against."
         />
         {mappings.length === 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>No mappings yet.</Text>
+          <Text style={[typeScale.footnote, { color: tokens.ink2, marginTop: space.sm }]}>No mappings yet.</Text>
         ) : (
-          mappings.map((m) => (
-            <View key={m.id} style={[styles.row, { borderTopColor: tokens.line }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{m.statement_text}</Text>
-                <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>→ {m.resolved_name}</Text>
+          mappings.map((m, i) => (
+            <View
+              key={m.id}
+              style={[
+                styles.row,
+                i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+              ]}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[typeScale.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
+                  {m.statement_text}
+                </Text>
+                <Text style={[typeScale.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={1}>
+                  → {m.resolved_name}
+                </Text>
               </View>
               <OverflowMenu items={[{ label: 'Remove mapping', danger: true, onPress: () => removeMapping(m) }]} />
             </View>
           ))
         )}
         {addingMapping ? (
-          <View style={{ marginTop: 12 }}>
-            <TextInput
-              placeholder="Statement text (as it appears on the statement)"
-              placeholderTextColor={tokens.ink3}
-              value={statementText}
-              onChangeText={setStatementText}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Resolves to (merchant or label)"
-              placeholderTextColor={tokens.ink3}
-              value={resolvesTo}
-              onChangeText={setResolvesTo}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+          <View style={{ marginTop: space.md }}>
+            <View style={{ gap: space.sm }}>
+              <TextField
+                placeholder="Statement text (as it appears on the statement)"
+                value={statementText}
+                onChangeText={setStatementText}
+              />
+              <TextField
+                placeholder="Resolves to (merchant or label)"
+                value={resolvesTo}
+                onChangeText={setResolvesTo}
+              />
+            </View>
             <PrimaryButton
               label="Add mapping"
               disabled={!statementText.trim() || !resolvesTo.trim()}
               onPress={addMapping}
             />
-            <Pressable onPress={() => setAddingMapping(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setAddingMapping(false)} />
           </View>
         ) : (
-          <Pressable onPress={() => setAddingMapping(true)} style={{ paddingVertical: 8, marginTop: 4 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add mapping</Text>
-          </Pressable>
+          <TextLink label="+ Add mapping" onPress={() => setAddingMapping(true)} />
         )}
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  inlineInput: { borderRadius: 8, borderWidth: 1, marginTop: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  row: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 8, paddingVertical: 10 },
-  rowActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  container: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxxl },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
+  rowActions: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
 });

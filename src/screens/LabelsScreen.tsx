@@ -5,15 +5,16 @@
  * New Expense labels ask Needs/Wants (default Wants, v3 D3).
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, radius, space, type } from '../design';
 import { supabase } from '../lib/supabase';
 import { listLabels } from '../lib/queries';
 import { logAudit } from '../lib/queries';
 import { insertLabel, renameLabel, retireLabel } from '../lib/reference';
 import { resultError, useHousehold } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SegControl } from '../components/ui';
+import { Card, CardTitle, Chip, EmptyState, ErrorText, FieldLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SearchField, SegControl, SmallButton, TextField, TextLink } from '../components/ui';
 import type { Label, LabelSection, NeedsWants } from '../lib/types';
 
 const SECTIONS: LabelSection[] = ['Expense', 'Income', 'Savings', 'Rewards'];
@@ -128,37 +129,15 @@ export function LabelsScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
-      <Text style={[styles.title, { color: tokens.ink }]}>Chart of accounts</Text>
       <InfoTip label="How labels work" text="Labels are user-editable reference data, never hardcoded." />
       <ErrorText message={error} />
 
-      <TextInput
-        placeholder="Search labels…"
-        placeholderTextColor={tokens.ink3}
-        value={search}
-        onChangeText={setSearch}
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-      />
+      <SearchField placeholder="Search labels" value={search} onChangeText={setSearch} />
       <View style={styles.chipRow}>
         {(['All', ...SECTIONS] as const).map((s) => (
-          <Pressable
-            key={s}
-            onPress={() => setSectionFilter(s)}
-            style={[styles.chip, { backgroundColor: sectionFilter === s ? tokens.brand : tokens.surface2 }]}
-          >
-            <Text style={{ color: sectionFilter === s ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-              {s}
-            </Text>
-          </Pressable>
+          <Chip key={s} label={s} selected={sectionFilter === s} onPress={() => setSectionFilter(s)} />
         ))}
-        <Pressable
-          onPress={() => setShowRetired(!showRetired)}
-          style={[styles.chip, { backgroundColor: showRetired ? tokens.brand : tokens.surface2 }]}
-        >
-          <Text style={{ color: showRetired ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-            Retired
-          </Text>
-        </Pressable>
+        <Chip label="Retired" selected={showRetired} onPress={() => setShowRetired(!showRetired)} />
       </View>
 
       {filtered.length === 0 ? (
@@ -166,60 +145,60 @@ export function LabelsScreen() {
           <EmptyState title="No labels match" body="Try a different search or section, or add a label below." />
         </Card>
       ) : (
-        filtered.map((l) => (
-          <View key={l.id} style={[styles.row, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
-            {editing?.id === l.id ? (
-              <View style={{ flex: 1 }}>
-                <TextInput
-                  value={editName}
-                  onChangeText={setEditName}
-                  style={[styles.inlineInput, { color: tokens.ink, borderColor: tokens.line }]}
-                />
-                <InfoTip
-                  label="About renaming"
-                  text={`Category stays “${editing.category}” — renaming changes the name only.`}
-                />
-                <View style={styles.rowActions}>
-                  <Pressable onPress={saveRename} style={[styles.smallBtn, { backgroundColor: tokens.brand }]}>
-                    <Text style={{ color: tokens.brandInk, fontWeight: '700', fontSize: 13 }}>Save</Text>
-                  </Pressable>
-                  <Pressable onPress={() => setEditing(null)} style={[styles.smallBtn, { backgroundColor: tokens.surface2 }]}>
-                    <Text style={{ color: tokens.ink2, fontWeight: '700', fontSize: 13 }}>Cancel</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <>
+        <View style={[styles.group, { backgroundColor: tokens.surface, borderColor: tokens.line, shadowColor: tokens.ink }]}>
+          {filtered.map((l, i) => (
+            <View
+              key={l.id}
+              style={[
+                styles.row,
+                i > 0 ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+              ]}
+            >
+              {editing?.id === l.id ? (
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: l.is_active ? tokens.ink : tokens.ink3, fontSize: 14.5, fontWeight: '600' }}>
-                    {l.label}
-                    {!l.is_active ? ' · retired' : ''}
-                  </Text>
-                  <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
-                    {l.category} · {l.section}
-                    {l.needs_wants ? ` · ${l.needs_wants}` : ''}
-                  </Text>
+                  <TextField value={editName} onChangeText={setEditName} />
+                  <InfoTip
+                    label="About renaming"
+                    text={`Category stays “${editing.category}” — renaming changes the name only.`}
+                  />
+                  <View style={styles.rowActions}>
+                    <SmallButton label="Save" variant="filled" onPress={saveRename} />
+                    <SmallButton label="Cancel" variant="neutral" onPress={() => setEditing(null)} />
+                  </View>
                 </View>
-                <Pressable
-                  onPress={() => {
-                    setEditing(l);
-                    setEditName(l.label);
-                  }}
-                  style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}
-                >
-                  <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Rename</Text>
-                </Pressable>
-                {l.is_active ? (
-                  <OverflowMenu items={[{ label: 'Retire label', danger: true, onPress: () => retire(l) }]} />
-                ) : (
-                  <Pressable onPress={() => restore(l)} style={[styles.smallBtn, { backgroundColor: tokens.brandSoft }]}>
-                    <Text style={{ color: tokens.brand, fontWeight: '700', fontSize: 13 }}>Restore</Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </View>
-        ))
+              ) : (
+                <>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={[type.callout, { color: l.is_active ? tokens.ink : tokens.ink3, fontWeight: '600' }]}
+                      numberOfLines={1}
+                    >
+                      {l.label}
+                      {!l.is_active ? ' · retired' : ''}
+                    </Text>
+                    <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]} numberOfLines={1}>
+                      {l.category} · {l.section}
+                      {l.needs_wants ? ` · ${l.needs_wants}` : ''}
+                    </Text>
+                  </View>
+                  <SmallButton
+                    label="Rename"
+                    variant="tinted"
+                    onPress={() => {
+                      setEditing(l);
+                      setEditName(l.label);
+                    }}
+                  />
+                  {l.is_active ? (
+                    <OverflowMenu items={[{ label: 'Retire label', danger: true, onPress: () => retire(l) }]} />
+                  ) : (
+                    <SmallButton label="Restore" variant="tinted" onPress={() => restore(l)} />
+                  )}
+                </>
+              )}
+            </View>
+          ))}
+        </View>
       )}
 
       <Card>
@@ -229,61 +208,53 @@ export function LabelsScreen() {
         />
         {adding ? (
           <>
-            <TextInput
-              placeholder="Label name"
-              placeholderTextColor={tokens.ink3}
-              value={name}
-              onChangeText={setName}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Category"
-              placeholderTextColor={tokens.ink3}
-              value={category}
-              onChangeText={setCategory}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Section</Text>
-            <View style={{ marginTop: 6 }}>
-              <SegControl options={SECTIONS} value={section} onChange={setSection} />
+            <View style={{ gap: space.sm }}>
+              <TextField placeholder="Label name" value={name} onChangeText={setName} />
+              <TextField placeholder="Category" value={category} onChangeText={setCategory} />
             </View>
+            <FieldLabel>Section</FieldLabel>
+            <SegControl options={SECTIONS} value={section} onChange={setSection} />
             {section === 'Expense' ? (
               <>
-                <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Needs or Wants?</Text>
-                <View style={{ marginTop: 6 }}>
-                  <SegControl
-                    options={['Needs', 'Wants'] as const}
-                    value={needsWants}
-                    onChange={setNeedsWants}
-                  />
-                </View>
+                <FieldLabel>Needs or Wants?</FieldLabel>
+                <SegControl
+                  options={['Needs', 'Wants'] as const}
+                  value={needsWants}
+                  onChange={setNeedsWants}
+                />
               </>
             ) : null}
             <PrimaryButton label="Add label" disabled={!name.trim() || !category.trim()} onPress={addLabel} />
-            <Pressable onPress={() => setAdding(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setAdding(false)} />
           </>
         ) : (
-          <Pressable onPress={() => setAdding(true)} style={{ paddingVertical: 6 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add a label</Text>
-          </Pressable>
+          <TextLink label="+ Add a label" onPress={() => setAdding(true)} />
         )}
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  inlineInput: { borderRadius: 8, borderWidth: 1, marginTop: 6, paddingHorizontal: 10, paddingVertical: 7 },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  row: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, marginTop: 8, padding: 12 },
-  rowActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  smallBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
+  container: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxxl },
+  group: {
+    borderRadius: radius.card,
+    borderWidth: hairline,
+    marginTop: space.lg,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  rowActions: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
 });

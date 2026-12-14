@@ -10,10 +10,11 @@
  * rows without one show just the amount.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { RootStackNavigation } from '../navigation/AppNavigator';
-import { useTheme } from '../theme';
+import { useTheme, withAlpha } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { formatMoney, formatMonth } from '../lib/money';
 import {
   getMonth,
@@ -35,7 +36,7 @@ import {
   shiftMonth,
   useHousehold,
 } from '../components/useBudget';
-import { Card, CardTitle, EmptyState, ErrorText, LoadingView, RowButton } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, IconButton, LoadingView, RowButton, ScreenHeader } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { Currency, Label, LabelBudget, Projection, Transaction, YearlyGoal } from '../lib/types';
 
@@ -203,33 +204,21 @@ export function HomeScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.monthTitle, { color: tokens.ink }]}>{formatMonth(month)}</Text>
-          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2 }}>
-            Projected vs actual — the Plan is the source
-          </Text>
-        </View>
-        <View style={styles.navRow}>
-          <Pressable
-            onPress={() => setMonth((m) => shiftMonth(m, -1))}
-            style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}
-          >
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>‹</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setMonth((m) => shiftMonth(m, 1))}
-            style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}
-          >
-            <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Toggle appearance"
+      <ScreenHeader
+        title={formatMonth(month)}
+        right={
+          <IconButton
+            icon={appearance === 'dark' ? 'sunny-outline' : 'moon-outline'}
+            label="Toggle appearance"
             onPress={() => setAppearance(appearance === 'dark' ? 'light' : 'dark')}
-            style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}
-          >
-            <Text style={{ color: tokens.ink, fontSize: 15 }}>{appearance === 'dark' ? '☀' : '☾'}</Text>
-          </Pressable>
+          />
+        }
+      />
+      <View style={styles.subHeader}>
+        <Text style={[type.footnote, { color: tokens.ink2 }]}>Projected vs actual</Text>
+        <View style={styles.navRow}>
+          <IconButton icon="chevron-back" label="Previous month" onPress={() => setMonth((m) => shiftMonth(m, -1))} filled />
+          <IconButton icon="chevron-forward" label="Next month" onPress={() => setMonth((m) => shiftMonth(m, 1))} filled />
         </View>
       </View>
 
@@ -244,17 +233,22 @@ export function HomeScreen() {
         </Card>
       ) : (
         <>
-          <View style={[styles.hero, { backgroundColor: tokens.brand }]}>
+          <View style={[styles.hero, { backgroundColor: tokens.brand, shadowColor: tokens.brand }]}>
             <Text style={[styles.heroLabel, { color: tokens.brandInk }]}>Left to spend</Text>
             <Text style={[styles.heroAmount, { color: tokens.brandInk }]}>{formatMoney(left, currency)}</Text>
             <View style={styles.statusRow}>
-              <View style={[styles.dot, { backgroundColor: left < 0 || overPace ? tokens.dangerSoft : '#DCE8C8' }]} />
-              <Text style={[styles.statusText, { color: tokens.brandInk }]}>{status}</Text>
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: left < 0 || overPace ? tokens.dangerSoft : withAlpha(tokens.brandInk, 0.9) },
+                ]}
+              />
+              <Text style={[type.subhead, { color: tokens.brandInk, fontWeight: '600' }]}>{status}</Text>
             </View>
-            <View style={[styles.heroPace, { backgroundColor: 'rgba(255,255,255,0.28)' }]}>
-              <View style={{ width: `${pace * 100}%`, height: '100%', backgroundColor: '#FFFFFF', borderRadius: 99 }} />
+            <View style={{ marginTop: space.lg }}>
+              <Bar fill={pace} color={tokens.brandInk} trackColor={withAlpha(tokens.brandInk, 0.28)} />
             </View>
-            <Text style={[styles.heroPaceLabel, { color: tokens.brandInk }]}>
+            <Text style={[type.caption, tabular, { color: tokens.brandInk, fontWeight: '600', marginTop: 6, opacity: 0.85 }]}>
               {Math.round(pace * 100)}% through the month
             </Text>
             <View style={styles.miniRow}>
@@ -277,7 +271,7 @@ export function HomeScreen() {
 
           <Card>
             <CardTitle title="Spending" right={`${formatMoney(out, currency)} out`} />
-            <View style={[styles.splitBar, { backgroundColor: tokens.line }]}>
+            <View style={[styles.splitBar, { backgroundColor: tokens.surface2 }]}>
               <View style={{ flex: Math.max(summary?.needsActual ?? 0, 0), backgroundColor: tokens.needs }} />
               <View style={{ flex: Math.max(summary?.wantsActual ?? 0, 0), backgroundColor: tokens.wants }} />
               <View style={{ flex: Math.max(summary?.savingsActual ?? 0, 0), backgroundColor: tokens.savings }} />
@@ -324,14 +318,16 @@ export function HomeScreen() {
       <Card>
         <CardTitle title="Jump in" />
         <RowButton title="Labels" subtitle={`${labelCount} active labels`} onPress={() => navigation.navigate('Labels')} />
-        <RowButton title="Accounts" subtitle={`${accountCount} active accounts`} onPress={() => navigation.navigate('Accounts')} />
+        <RowButton separator title="Accounts" subtitle={`${accountCount} active accounts`} onPress={() => navigation.navigate('Accounts')} />
         {openItemCount > 0 ? (
           <RowButton
+            separator
             title="Open Items"
             subtitle={`${openItemCount} charge${openItemCount === 1 ? '' : 's'} waiting on a receipt — see the Activity tab`}
           />
         ) : null}
         <RowButton
+          separator
           title="Reimbursement Log"
           subtitle={
             reimbCount > 0
@@ -341,7 +337,6 @@ export function HomeScreen() {
           onPress={() => navigation.navigate('ReimbursementLog')}
         />
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
@@ -362,13 +357,13 @@ function SplitStat({
   const { tokens } = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <Text style={{ color, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' }}>
+      <Text style={[type.caption2, { color, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }]}>
         {label}
       </Text>
-      <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '700', marginTop: 3, fontVariant: ['tabular-nums'] }}>
+      <Text style={[type.subhead, tabular, { color: tokens.ink, fontWeight: '700', marginTop: 3 }]}>
         {formatMoney(actual, currency)}
       </Text>
-      <Text style={{ color: tokens.ink3, fontSize: 11, marginTop: 1, fontVariant: ['tabular-nums'] }}>of {formatMoney(planned, currency)}</Text>
+      <Text style={[type.caption, tabular, { color: tokens.ink2, marginTop: 1 }]}>of {formatMoney(planned, currency)}</Text>
     </View>
   );
 }
@@ -391,8 +386,8 @@ function ProgressBar({
   const ratio = planned > 0 ? Math.min(Math.max(actual / planned, 0), 1) : 0;
   const over = planned > 0 && actual > planned;
   return (
-    <View style={{ alignItems: 'center', flex: 1.3, flexDirection: 'row', gap: 8 }}>
-      <View style={[styles.progressTrack, { backgroundColor: tokens.line }]}>
+    <View style={{ alignItems: 'center', flex: 1.3, flexDirection: 'row', gap: space.sm }}>
+      <View style={[styles.progressTrack, { backgroundColor: tokens.surface2 }]}>
         <View
           style={{
             width: `${ratio * 100}%`,
@@ -402,20 +397,28 @@ function ProgressBar({
           }}
         />
         <Text
-          style={{
-            position: 'absolute',
-            left: 8,
-            lineHeight: 20,
-            color: ratio >= 0.45 ? '#FFFFFF' : tokens.ink,
-            fontSize: 12,
-            fontWeight: '700',
-            fontVariant: ['tabular-nums'],
-          }}
+          style={[
+            type.caption,
+            tabular,
+            {
+              position: 'absolute',
+              left: 8,
+              lineHeight: 20,
+              color: ratio >= 0.45 ? tokens.onFill : tokens.ink,
+              fontWeight: '700',
+            },
+          ]}
         >
           {formatMoney(actual, currency)}
         </Text>
       </View>
-      <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', width: 70, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+      <Text
+        style={[
+          type.subhead,
+          tabular,
+          { color: tokens.ink2, fontWeight: '600', width: 76, textAlign: 'right' },
+        ]}
+      >
         {formatMoney(planned, currency)}
       </Text>
     </View>
@@ -439,22 +442,22 @@ function BreakdownGroup({
 }) {
   const { tokens } = useTheme();
   return (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: space.lg }}>
       <View style={styles.breakRow}>
-        <Text style={{ color: tokens.ink, fontSize: 14.5, fontWeight: '800', flex: 1 }} numberOfLines={1}>
+        <Text style={[type.headline, { color: tokens.ink, flex: 1 }]} numberOfLines={1}>
           {title}
         </Text>
         <ProgressBar actual={actual} planned={planned} color={color} currency={currency} />
       </View>
       {rows.map((r) => (
         <View key={r.name} style={styles.breakRow}>
-          <Text style={{ color: tokens.ink, fontSize: 13.5, flex: 1 }} numberOfLines={1}>
+          <Text style={[type.callout, { color: tokens.ink, flex: 1 }]} numberOfLines={1}>
             {r.name}
           </Text>
           {r.planned != null && r.planned > 0 ? (
             <ProgressBar actual={r.actual} planned={r.planned} color={color} currency={currency} />
           ) : (
-            <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+            <Text style={[type.subhead, tabular, { color: tokens.ink2, fontWeight: '600', textAlign: 'right' }]}>
               {formatMoney(r.actual, currency)}
             </Text>
           )}
@@ -466,24 +469,32 @@ function BreakdownGroup({
 
 const styles = StyleSheet.create({
   breakRow: { alignItems: 'center', flexDirection: 'row', gap: 10, justifyContent: 'space-between', paddingVertical: 5 },
-  container: { padding: 16 },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
   dot: { borderRadius: 5, height: 10, width: 10 },
-  header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
-  hero: { borderRadius: 20, marginTop: 14, padding: 18 },
-  heroAmount: { fontSize: 38, fontWeight: '800', letterSpacing: -0.5, marginTop: 4, fontVariant: ['tabular-nums'] },
-  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
-  heroPace: { borderRadius: 99, height: 8, marginTop: 14, overflow: 'hidden' },
-  heroPaceLabel: { fontSize: 12, fontWeight: '600', marginTop: 6, opacity: 0.85 },
-  miniLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, opacity: 0.8, textTransform: 'uppercase' },
-  miniRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  miniVal: { fontSize: 15, fontWeight: '700', marginTop: 3, fontVariant: ['tabular-nums'] },
-  monthTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
-  navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
-  navRow: { flexDirection: 'row', gap: 6 },
+  hero: {
+    borderRadius: radius.hero,
+    marginTop: space.lg,
+    padding: space.xl,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  heroAmount: { fontSize: 40, fontWeight: '700', letterSpacing: -0.5, lineHeight: 46, marginTop: space.xs, fontVariant: ['tabular-nums'] },
+  heroLabel: { ...type.caption2, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
+  miniLabel: { ...type.caption2, fontWeight: '700', letterSpacing: 0.5, opacity: 0.8, textTransform: 'uppercase' },
+  miniRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.lg },
+  miniVal: { ...type.headline, marginTop: 3, fontVariant: ['tabular-nums'] },
+  navRow: { flexDirection: 'row', gap: space.sm },
   progressTrack: { borderRadius: 99, flex: 1, height: 20, justifyContent: 'center', overflow: 'hidden' },
-  splitBar: { borderRadius: 99, flexDirection: 'row', height: 8, marginTop: 12, overflow: 'hidden' },
-  splitStats: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  srcRow: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  statusRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginTop: 10 },
-  statusText: { fontSize: 13.5, fontWeight: '600' },
+  splitBar: { borderRadius: 99, flexDirection: 'row', height: 10, marginTop: space.md, overflow: 'hidden' },
+  splitStats: { flexDirection: 'row', gap: 10, marginTop: space.md },
+  statusRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: 10 },
+  subHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: space.xs,
+  },
 });

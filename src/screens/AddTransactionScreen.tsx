@@ -26,18 +26,20 @@
  * number at the top always shows what is still left until the user types.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import { useTheme } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { formatDate, formatMoney, todayIso } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import { getMonth, listAccounts, listLabels, listSavingsFundBalances, listSavingsFunds } from '../lib/queries';
 import { insertTransaction, type ExpenseNegativeKind } from '../lib/transactions';
 import { logAudit } from '../lib/queries';
 import { resultData, resultError, useHousehold } from '../components/useBudget';
-import { EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, SegControl } from '../components/ui';
+import { Chip, EmptyState, ErrorText, FieldLabel, IconButton, InfoLabel, InfoTip, LoadingView, PressableScale, PrimaryButton, SearchField, SegControl, TextField } from '../components/ui';
 import type { Account, Label, LabelSection, SavingsFund } from '../lib/types';
 
 const SECTIONS: LabelSection[] = ['Expense', 'Income', 'Savings'];
@@ -412,14 +414,14 @@ export function AddTransactionScreen() {
     <ScrollView style={{ backgroundColor: tokens.bg }} contentContainerStyle={styles.container}>
       <View style={styles.amountRow}>
         {!isSplit ? (
-          <Pressable
+          <PressableScale
             accessibilityLabel="Make amount negative"
             accessibilityState={{ selected: negative }}
             onPress={toggleNegative}
-            style={[styles.signToggle, { borderColor: tokens.line, backgroundColor: negative ? tokens.dangerSoft : tokens.surface }]}
+            style={[styles.signToggle, { backgroundColor: negative ? tokens.dangerSoft : tokens.surface2 }]}
           >
-            <Text style={{ color: negative ? tokens.danger : tokens.ink, fontSize: 18, fontWeight: '700' }}>+/−</Text>
-          </Pressable>
+            <Text style={[type.headline, { color: negative ? tokens.danger : tokens.ink }]}>+/−</Text>
+          </PressableScale>
         ) : null}
         <Text style={[styles.amount, { color: negative ? tokens.danger : tokens.ink }]}>
           {formatMoney(signedCents, currency)}
@@ -434,7 +436,7 @@ export function AddTransactionScreen() {
       ) : null}
 
       {negative && section === 'Expense' && !isSplit ? (
-        <View style={{ marginTop: 12 }}>
+        <View style={{ marginTop: space.xs }}>
           <InfoLabel
             label="What is this?"
             info={`Saved with a ${negativeKind === 'reimbursement' ? 'REIMB' : negativeKind === 'refund' ? 'REFUND' : 'REWARDS'} prefix — it nets against this label.`}
@@ -460,14 +462,14 @@ export function AddTransactionScreen() {
       ) : null}
 
       {openItem?.openItemId ? (
-        <View style={{ backgroundColor: tokens.brandSoft, borderRadius: 10, marginTop: 12, padding: 12 }}>
-          <Text style={{ color: tokens.ink, fontSize: 13.5, fontWeight: '700' }}>
+        <View style={{ backgroundColor: tokens.brandSoft, borderRadius: radius.card, marginTop: space.lg, padding: space.lg }}>
+          <Text style={[type.subhead, { color: tokens.ink, fontWeight: '700' }]}>
             Splitting a parked charge — {openItem.openItemDescription ?? 'Parked charge'}
           </Text>
-          <Text style={{ color: tokens.ink, fontSize: 26, fontWeight: '800', marginTop: 6, fontVariant: ['tabular-nums'] }}>
+          <Text style={[type.title1, tabular, { color: tokens.ink, marginTop: 6 }]}>
             {splitLeft > 0 ? `${formatMoney(splitLeft, currency)} left` : 'Fully split'}
           </Text>
-          <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+          <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: 2 }]}>
             {formatMoney(splitTotal, currency)} of {formatMoney(splitTarget, currency)} categorised
           </Text>
           {splitRows.length > 0 ? (
@@ -475,22 +477,21 @@ export function AddTransactionScreen() {
               {splitRows.map((row) => (
                 <View
                   key={row.id}
-                  style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}
+                  style={{ alignItems: 'center', flexDirection: 'row', gap: space.sm, minHeight: 44 }}
                 >
-                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', flex: 1 }}>
+                  <Text style={[type.callout, { color: tokens.ink, fontWeight: '600', flex: 1 }]} numberOfLines={1}>
                     {row.label}
                     {row.fundName ? ` · from ${row.fundName}` : ''}
                   </Text>
-                  <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600', marginRight: 10, fontVariant: ['tabular-nums'] }}>
+                  <Text style={[type.callout, tabular, { color: tokens.ink, fontWeight: '600' }]}>
                     {formatMoney(row.cents, currency)}
                   </Text>
-                  <Pressable
-                    accessibilityLabel={`Remove ${row.label} row`}
+                  <IconButton
+                    icon="close"
+                    label={`Remove ${row.label} row`}
                     onPress={() => removeSplitRow(row.id)}
-                    style={{ borderColor: tokens.line, borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 }}
-                  >
-                    <Text style={{ color: tokens.ink2, fontSize: 14, fontWeight: '700' }}>×</Text>
-                  </Pressable>
+                    color={tokens.ink2}
+                  />
                 </View>
               ))}
             </View>
@@ -498,81 +499,77 @@ export function AddTransactionScreen() {
         </View>
       ) : null}
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: space.lg }}>
         <SegControl options={SECTIONS} value={section} onChange={chooseSection} />
       </View>
 
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Label</Text>
-      <TextInput
-        placeholder="Search labels…"
-        placeholderTextColor={tokens.ink3}
-        value={labelSearch}
-        onChangeText={setLabelSearch}
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-      />
+      <FieldLabel>Label</FieldLabel>
+      <SearchField placeholder="Search labels" value={labelSearch} onChangeText={setLabelSearch} />
       {recent.length > 0 ? (
         <View>
           <Text style={[styles.groupLabel, { color: tokens.ink2 }]}>Most recent</Text>
-          {recent.map((l) => (
-            <LabelRow key={l.id} label={l} selected={labelId === l.id} onPress={() => pickLabel(l.id)} />
-          ))}
+          <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
+            {recent.map((l, i) => (
+              <LabelRow key={l.id} label={l} selected={labelId === l.id} separator={i > 0} onPress={() => pickLabel(l.id)} />
+            ))}
+          </View>
         </View>
       ) : null}
       {selectedLabel && !recentIds.has(selectedLabel.id) ? (
         <View>
           <Text style={[styles.groupLabel, { color: tokens.ink2 }]}>Selected</Text>
-          <LabelRow label={selectedLabel} selected onPress={() => pickLabel(selectedLabel.id)} />
+          <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
+            <LabelRow label={selectedLabel} selected onPress={() => pickLabel(selectedLabel.id)} />
+          </View>
         </View>
       ) : null}
       {searching ? (
         filtered.length === 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>No labels match that search.</Text>
+          <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>No labels match that search.</Text>
         ) : (
-          filtered.map((l) => (
-            <LabelRow key={l.id} label={l} selected={labelId === l.id} onPress={() => pickLabel(l.id)} />
-          ))
+          <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line, marginTop: space.sm }]}>
+            {filtered.map((l, i) => (
+              <LabelRow key={l.id} label={l} selected={labelId === l.id} separator={i > 0} onPress={() => pickLabel(l.id)} />
+            ))}
+          </View>
         )
       ) : labels.length === 0 ? (
         <EmptyState title="No labels yet" body="Add a label from the Chart of accounts first." />
       ) : recent.length === 0 && !selectedLabel ? (
-        <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>Type above to search all labels.</Text>
+        <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>Type above to search all labels.</Text>
       ) : null}
       {isSplit ? (
         <View>
-          <Pressable
+          <PrimaryButton
+            label={
+              selectedLabel && cents > 0
+                ? `Add ${formatMoney(cents, currency)} · ${selectedLabel.label}`
+                : 'Add this row to the split'
+            }
             disabled={!canAddRow}
             onPress={addSplitRow}
-            style={[styles.saveButton, { backgroundColor: canAddRow ? tokens.brand : tokens.unallocated, marginTop: 12 }]}
-          >
-            <Text style={[styles.saveText, { color: tokens.brandInk }]}>
-              {selectedLabel && cents > 0
-                ? `Add ${formatMoney(cents, currency)} · ${selectedLabel.label}`
-                : 'Add this row to the split'}
-            </Text>
-          </Pressable>
+          />
           {!!selectedLabel && cents > splitLeft ? (
-            <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
+            <Text style={[type.footnote, tabular, { color: tokens.danger, marginTop: space.sm }]}>
               That is more than the {formatMoney(splitLeft, currency)} left to split — lower the amount first.
             </Text>
           ) : null}
         </View>
       ) : null}
 
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Account</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+      <FieldLabel>Account</FieldLabel>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {accounts.map((a) => (
-          <Pressable
+          <Chip
             key={a.id}
+            label={`${a.name}${a.last_four ? ` ··${a.last_four}` : ''}`}
+            selected={accountId === a.id}
             onPress={() => setAccountId(a.id)}
-            style={[styles.chip, { backgroundColor: accountId === a.id ? tokens.brand : tokens.surface2 }]}
-          >
-            <Text style={{ color: accountId === a.id ? tokens.brandInk : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-              {a.name}
-              {a.last_four ? ` ··${a.last_four}` : ''}
-            </Text>
-          </Pressable>
+          />
         ))}
-        {accounts.length === 0 ? <Text style={{ color: tokens.ink3, fontSize: 13 }}>No accounts yet.</Text> : null}
+        {accounts.length === 0 ? (
+          <Text style={[type.footnote, { color: tokens.ink2 }]}>No accounts yet.</Text>
+        ) : null}
       </View>
 
       <InfoLabel
@@ -580,70 +577,80 @@ export function AddTransactionScreen() {
         info="The app starts with November 2026 — month navigation for other months comes with the next pass."
       />
       <View style={styles.dateRow}>
-        <Pressable
+        <IconButton
+          icon="chevron-back"
+          label="Previous day"
+          filled
           disabled={day <= 1}
           onPress={() => setDay((d) => Math.max(1, d - 1))}
-          style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}
-        >
-          <Text style={{ color: tokens.ink, fontSize: 18 }}>‹</Text>
-        </Pressable>
-        <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700' }}>{formatDate(dateIso, dateFormat)}</Text>
-        <Pressable
+        />
+        <Text style={[type.subhead, tabular, { color: tokens.ink, fontWeight: '600', minWidth: 150, textAlign: 'center' }]}>
+          {formatDate(dateIso, dateFormat)}
+        </Text>
+        <IconButton
+          icon="chevron-forward"
+          label="Next day"
+          filled
           disabled={day >= 30}
           onPress={() => setDay((d) => Math.min(30, d + 1))}
-          style={[styles.navBtn, { borderColor: tokens.line, backgroundColor: tokens.surface }]}
-        >
-          <Text style={{ color: tokens.ink, fontSize: 18 }}>›</Text>
-        </Pressable>
+        />
       </View>
 
       {section === 'Expense' && !negative ? (
         <View style={[styles.savingsBox, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
           <View style={styles.savingsTop}>
-            <Text style={[styles.savingsLabel, { color: tokens.ink }]}>Pay from savings?</Text>
-            <View style={[styles.seg, { backgroundColor: tokens.surface2 }]}>
-              {(['No', 'Yes'] as const).map((choice) => {
-                const on = (choice === 'Yes') === payFromSavings;
-                return (
-                  <Pressable
-                    key={choice}
-                    onPress={() => {
-                      setPayFromSavings(choice === 'Yes');
-                      if (choice === 'No') setFundId('');
-                    }}
-                    style={[styles.segButton, on && { backgroundColor: tokens.brand }]}
-                  >
-                    <Text style={{ color: on ? tokens.brandInk : tokens.ink2, fontWeight: '600' }}>{choice}</Text>
-                  </Pressable>
-                );
-              })}
+            <Text style={[type.headline, { color: tokens.ink }]}>Pay from savings?</Text>
+            <View style={{ width: 150 }}>
+              <SegControl
+                options={['No', 'Yes'] as const}
+                value={payFromSavings ? 'Yes' : 'No'}
+                onChange={(choice) => {
+                  setPayFromSavings(choice === 'Yes');
+                  if (choice === 'No') setFundId('');
+                }}
+              />
             </View>
           </View>
           {payFromSavings ? (
-            <View style={{ marginTop: 10 }}>
+            <View style={{ marginTop: space.md }}>
               {funds.length === 0 ? (
-                <Text style={{ color: tokens.ink3, fontSize: 13 }}>
+                <Text style={[type.footnote, { color: tokens.ink2 }]}>
                   No bucket has money yet — move pool money into a bucket on the Savings tab first, or switch
                   “Pay from savings?” back to No.
                 </Text>
               ) : (
-                funds.map((f) => (
-                  <Pressable
-                    key={f.id}
-                    onPress={() => setFundId(f.id)}
-                    style={[styles.bucketRow, { backgroundColor: fundId === f.id ? tokens.brandSoft : tokens.surface, borderColor: tokens.line }]}
-                  >
-                    <Text style={{ color: fundId === f.id ? tokens.brand : tokens.ink, fontWeight: '600', flex: 1 }}>
-                      {f.name}
-                    </Text>
-                    <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
-                      {formatMoney(fundBalances.get(f.id) ?? 0, currency)}
-                    </Text>
-                  </Pressable>
-                ))
+                <View style={[styles.pickGroup, { backgroundColor: tokens.surface, borderColor: tokens.line }]}>
+                  {funds.map((f, i) => (
+                    <Pressable
+                      key={f.id}
+                      onPress={() => setFundId(f.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: fundId === f.id }}
+                      style={({ pressed }) => [
+                        styles.pick,
+                        { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
+                      ]}
+                    >
+                      {i > 0 ? <View style={[styles.rowSeparator, { backgroundColor: tokens.line }]} /> : null}
+                      <Text
+                        style={[
+                          type.callout,
+                          { color: fundId === f.id ? tokens.brand : tokens.ink, flex: 1, fontWeight: '600' },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {f.name}
+                      </Text>
+                      <Text style={[type.footnote, tabular, { color: tokens.ink2, fontWeight: '600' }]}>
+                        {formatMoney(fundBalances.get(f.id) ?? 0, currency)}
+                      </Text>
+                      {fundId === f.id ? <Ionicons name="checkmark" size={20} color={tokens.brand} /> : null}
+                    </Pressable>
+                  ))}
+                </View>
               )}
               {bucketShort ? (
-                <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 8, fontVariant: ['tabular-nums'] }}>
+                <Text style={[type.footnote, tabular, { color: tokens.danger, marginTop: space.sm }]}>
                   That bucket holds {formatMoney(fundBalance, currency)} — less than this expense.
                 </Text>
               ) : null}
@@ -652,113 +659,183 @@ export function AddTransactionScreen() {
         </View>
       ) : null}
 
-      <TextInput
-        placeholder="Merchant (optional)"
-        placeholderTextColor={tokens.ink3}
-        value={merchant}
-        onChangeText={setMerchant}
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-      />
-      <TextInput
-        placeholder={isSplit ? 'Note (optional) — applies to every row in this split' : 'Note (optional) — what is this for?'}
-        placeholderTextColor={tokens.ink3}
-        value={note}
-        onChangeText={setNote}
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-      />
-      <TextInput
-        placeholder="Receipt filename (optional) — the app stores the reference only, never the file"
-        placeholderTextColor={tokens.ink3}
-        value={receipt}
-        onChangeText={setReceipt}
-        autoCapitalize="none"
-        style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
+      <View style={{ gap: space.sm, marginTop: space.lg }}>
+        <TextField placeholder="Merchant (optional)" value={merchant} onChangeText={setMerchant} />
+        <TextField
+          placeholder={isSplit ? 'Note (optional) — applies to every row in this split' : 'Note (optional) — what is this for?'}
+          value={note}
+          onChangeText={setNote}
+        />
+        <TextField
+          placeholder="Receipt filename (optional)"
+          value={receipt}
+          onChangeText={setReceipt}
+          autoCapitalize="none"
+        />
+      </View>
+      <InfoTip
+        label="About receipt filenames"
+        text="The app stores the reference only, never the file — your receipts live in your own storage."
       />
 
       <View style={styles.keypad}>
         {KEYS.map((key) => (
-          <Pressable key={key} onPress={() => pressKey(key)} style={[styles.key, { backgroundColor: tokens.surface }]}>
-            <Text style={[styles.keyText, { color: tokens.ink }]}>{key === 'back' ? '⌫' : key}</Text>
-          </Pressable>
+          <PressableScale
+            key={key}
+            onPress={() => pressKey(key)}
+            accessibilityRole="button"
+            accessibilityLabel={key === 'back' ? 'Delete digit' : key}
+            style={[styles.key, { backgroundColor: tokens.surface, shadowColor: tokens.ink }]}
+          >
+            {key === 'back' ? (
+              <Ionicons name="backspace-outline" size={26} color={tokens.ink} />
+            ) : (
+              <Text style={[styles.keyText, tabular, { color: tokens.ink }]}>{key}</Text>
+            )}
+          </PressableScale>
         ))}
       </View>
 
       {!monthId ? (
-        <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 10 }}>
+        <Text style={[type.footnote, { color: tokens.danger, marginTop: space.md }]}>
           There is no November 2026 month row yet — add a projected income source on the Plan tab first.
         </Text>
       ) : null}
       {payFromSavings && !fundId ? (
-        <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 10 }}>
+        <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.md }]}>
           Choose which bucket pays for this — or switch “Pay from savings?” back to No.
         </Text>
       ) : null}
-      <Pressable
-        disabled={isSplit ? !canSaveSplit : !canSave}
-        onPress={isSplit ? saveSplit : save}
-        style={[
-          styles.saveButton,
-          { backgroundColor: (isSplit ? canSaveSplit : canSave) ? tokens.brand : tokens.unallocated },
-        ]}
-      >
-        <Text style={[styles.saveText, { color: tokens.brandInk }]}>
-          {busy
+      <PrimaryButton
+        label={
+          busy
             ? 'Saving…'
             : isSplit
               ? splitRows.length === 0
                 ? 'Save split'
                 : `Save split · ${splitRows.length} row${splitRows.length === 1 ? '' : 's'} · ${formatMoney(splitTotal, currency)}`
-              : 'Save transaction'}
-        </Text>
-      </Pressable>
+              : 'Save transaction'
+        }
+        disabled={isSplit ? !canSaveSplit : !canSave}
+        onPress={isSplit ? saveSplit : save}
+      />
       {!isSplit && negative && section === 'Expense' ? (
-        <View style={{ marginTop: 8 }}>
+        <View style={{ marginTop: space.sm }}>
           <InfoTip text="Cash back works like a refund: it is a negative entry on the label the money was spent on, so the label's total drops by the amount redeemed." />
         </View>
       ) : null}
       <ErrorText message={error} />
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
 
-function LabelRow({ label, selected, onPress }: { label: Label; selected: boolean; onPress: () => void }) {
+function LabelRow({
+  label,
+  selected,
+  separator,
+  onPress,
+}: {
+  label: Label;
+  selected: boolean;
+  separator?: boolean;
+  onPress: () => void;
+}) {
   const { tokens } = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        styles.labelRow,
-        { backgroundColor: selected ? tokens.brandSoft : tokens.surface, borderColor: tokens.line },
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [
+        styles.pick,
+        { backgroundColor: pressed ? tokens.surface2 : 'transparent' },
       ]}
     >
-      <Text style={{ color: selected ? tokens.brand : tokens.ink, fontWeight: '600', flex: 1 }}>{label.label}</Text>
+      {separator ? <View style={[styles.rowSeparator, { backgroundColor: tokens.line }]} /> : null}
+      <Text
+        style={[type.callout, { color: selected ? tokens.brand : tokens.ink, flex: 1, fontWeight: '600' }]}
+        numberOfLines={1}
+      >
+        {label.label}
+      </Text>
+      {selected ? <Ionicons name="checkmark" size={20} color={tokens.brand} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  amount: { fontSize: 40, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  amountRow: { alignItems: 'center', flexDirection: 'row', gap: 16, justifyContent: 'center', marginTop: 8 },
-  bucketRow: { borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 10, marginTop: 6, paddingHorizontal: 12, paddingVertical: 10 },
-  chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  container: { flex: 1, padding: 16 },
-  dateRow: { alignItems: 'center', flexDirection: 'row', gap: 14, marginTop: 8 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 16 },
-  groupLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, marginTop: 14, textTransform: 'uppercase' },
-  hint: { fontSize: 13, lineHeight: 18, marginTop: 6, textAlign: 'center' },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  key: { alignItems: 'center', borderRadius: 10, flexBasis: '31.5%', justifyContent: 'center', paddingVertical: 12 },
-  keyText: { fontSize: 22, fontWeight: '600' },
-  keypad: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between', marginTop: 14 },
-  labelRow: { borderRadius: 10, borderWidth: 1, flexDirection: 'row', marginTop: 6, paddingHorizontal: 12, paddingVertical: 10 },
-  navBtn: { alignItems: 'center', borderRadius: 10, borderWidth: 1, height: 36, justifyContent: 'center', width: 36 },
-  saveButton: { alignItems: 'center', borderRadius: 12, marginTop: 14, paddingVertical: 14 },
-  saveText: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  savingsBox: { borderRadius: 12, borderWidth: 1, marginTop: 12, padding: 12 },
-  savingsLabel: { fontSize: 15, fontWeight: '700' },
-  savingsTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  seg: { borderRadius: 10, flexDirection: 'row', padding: 3 },
-  segButton: { alignItems: 'center', borderRadius: 8, flex: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  signToggle: { alignItems: 'center', borderRadius: 20, borderWidth: 1, height: 40, justifyContent: 'center', width: 52 },
+  amount: { fontSize: 44, fontWeight: '700', letterSpacing: -0.5, lineHeight: 52, fontVariant: ['tabular-nums'] },
+  amountRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.lg,
+    justifyContent: 'center',
+    marginTop: space.sm,
+  },
+  container: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xxxl },
+  dateRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+  groupLabel: {
+    ...type.footnote,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    marginBottom: space.sm,
+    marginTop: space.lg,
+    textTransform: 'uppercase',
+  },
+  hint: { ...type.footnote, marginTop: 6, textAlign: 'center' },
+  key: {
+    alignItems: 'center',
+    borderRadius: radius.button,
+    flexBasis: '31.5%',
+    justifyContent: 'center',
+    minHeight: 56,
+    paddingVertical: 14,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  keyText: { ...type.title2, fontWeight: '600' },
+  keypad: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    justifyContent: 'space-between',
+    marginTop: space.lg,
+  },
+  pick: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    position: 'relative',
+  },
+  pickGroup: {
+    borderRadius: radius.card,
+    borderWidth: hairline,
+    overflow: 'hidden',
+  },
+  rowSeparator: {
+    height: hairline,
+    left: space.lg,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  savingsBox: {
+    borderRadius: radius.card,
+    borderWidth: hairline,
+    marginTop: space.lg,
+    padding: space.lg,
+  },
+  savingsTop: { alignItems: 'center', flexDirection: 'row', gap: space.md, justifyContent: 'space-between' },
+  signToggle: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 56,
+  },
 });

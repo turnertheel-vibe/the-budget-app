@@ -8,9 +8,11 @@
  * reason in quotes.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme';
+import { hairline, radius, space, tabular, type } from '../design';
 import { dollarsToCents, formatDate, formatMoney, formatMonth } from '../lib/money';
 import {
   getSavingsPoolBalance,
@@ -29,7 +31,7 @@ import {
 } from '../lib/savings';
 import { logAudit } from '../lib/queries';
 import { plannedMonthlySavings, resultError, useHousehold } from '../components/useBudget';
-import { Bar, Card, CardTitle, EmptyState, ErrorText, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, SplitBar } from '../components/ui';
+import { Bar, Card, CardTitle, EmptyState, ErrorText, FieldLabel, InfoLabel, InfoTip, LoadingView, OverflowMenu, PrimaryButton, ScreenHeader, SegControl, SplitBar, TextField, TextLink } from '../components/ui';
 import { useMonth } from '../components/MonthContext';
 import type { SavingsFund, SavingsFundMovement } from '../lib/types';
 
@@ -127,10 +129,10 @@ export function SavingsScreen() {
       style={{ backgroundColor: tokens.bg }}
       contentContainerStyle={styles.container}
     >
-      <Text style={[styles.title, { color: tokens.ink }]}>Savings</Text>
-      <Text style={{ color: tokens.ink2, fontSize: 13, marginTop: 4, fontVariant: ['tabular-nums'] }}>
-        {formatMonth(month)} · this month&apos;s plan earmarks {formatMoney(plannedSavings, currency)} for savings
-      </Text>
+      <ScreenHeader
+        title="Savings"
+        subtitle={`${formatMonth(month)} · this month's plan earmarks ${formatMoney(plannedSavings, currency)} for savings`}
+      />
       <ErrorText message={error} />
 
       <Card>
@@ -146,8 +148,8 @@ export function SavingsScreen() {
           ]}
         />
         <View style={styles.legend}>
-          <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>In buckets {formatMoney(totalInBuckets, currency)}</Text>
-          <Text style={{ color: tokens.ink2, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Waiting in the pool {formatMoney(poolCents, currency)}</Text>
+          <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>In buckets {formatMoney(totalInBuckets, currency)}</Text>
+          <Text style={[type.footnote, tabular, { color: tokens.ink2 }]}>Waiting in the pool {formatMoney(poolCents, currency)}</Text>
         </View>
       </Card>
 
@@ -158,7 +160,7 @@ export function SavingsScreen() {
           info="Savings you've logged this month that isn't in a bucket yet. Move it into a bucket below."
         />
         {poolCents <= 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 8 }}>
+          <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.sm }]}>
             The pool is empty — log a Savings transaction first, or release money back from a bucket.
           </Text>
         ) : null}
@@ -177,23 +179,38 @@ export function SavingsScreen() {
             f.target_pct != null && total > 0 ? Math.round((total * f.target_pct) / 100) : null;
           const pct = targetAmount && targetAmount > 0 ? Math.min(1, balance / targetAmount) : 0;
           return (
-            <Pressable key={f.id} onPress={() => setSelectedFund(selectedFund?.id === f.id ? null : f)}>
+            <Pressable
+              key={f.id}
+              onPress={() => setSelectedFund(selectedFund?.id === f.id ? null : f)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: selectedFund?.id === f.id }}
+              style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+            >
               <Card>
                 <View style={styles.bucketTop}>
-                  <Text style={[styles.bucketName, { color: tokens.ink }]}>{f.name}</Text>
-                  <Text style={{ color: tokens.ink, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  <Text style={[type.headline, { color: tokens.ink, flex: 1 }]} numberOfLines={1}>
+                    {f.name}
+                  </Text>
+                  <Text style={[type.headline, tabular, { color: tokens.ink }]}>
                     {formatMoney(balance, currency)}
                   </Text>
+                  <Ionicons
+                    name={selectedFund?.id === f.id ? 'chevron-down' : 'chevron-forward'}
+                    size={18}
+                    color={tokens.ink3}
+                  />
                 </View>
                 {targetAmount ? (
                   <>
-                    <Bar fill={pct} color={tokens.brand} />
-                    <Text style={{ color: tokens.ink2, fontSize: 12.5, marginTop: 6, fontVariant: ['tabular-nums'] }}>
+                    <View style={{ marginTop: space.sm }}>
+                      <Bar fill={pct} color={tokens.brand} />
+                    </View>
+                    <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: 6 }]}>
                       {Math.round(pct * 100)}% of {formatMoney(targetAmount, currency)} goal ({f.target_pct}% of total saved)
                     </Text>
                   </>
                 ) : (
-                  <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 4 }}>No target set</Text>
+                  <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.xs }]}>No target set</Text>
                 )}
                 {selectedFund?.id === f.id ? (
                   <BucketDetail
@@ -217,42 +234,36 @@ export function SavingsScreen() {
         <CardTitle title="Add a bucket" />
         {addingFund ? (
           <>
-            <TextInput
-              placeholder="Bucket name"
-              placeholderTextColor={tokens.ink3}
-              value={fundName}
-              onChangeText={setFundName}
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
-            <TextInput
-              placeholder="Target % of total saved (optional, 0–100)"
-              placeholderTextColor={tokens.ink3}
-              value={fundTarget}
-              onChangeText={(v) => setFundTarget(v.replace(/[^0-9.]/g, ''))}
-              keyboardType="decimal-pad"
-              style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-            />
+            <View style={{ gap: space.sm }}>
+              <TextField placeholder="Bucket name" value={fundName} onChangeText={setFundName} />
+              <TextField
+                amount
+                placeholder="Target % of total saved (optional, 0–100)"
+                value={fundTarget}
+                onChangeText={(v) => setFundTarget(v.replace(/[^0-9.]/g, ''))}
+                keyboardType="decimal-pad"
+              />
+            </View>
             <PrimaryButton label="Add bucket" disabled={!fundName.trim()} onPress={addFund} />
-            <Pressable onPress={() => setAddingFund(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-              <Text style={{ color: tokens.ink2, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
+            <TextLink label="Cancel" align="center" color={tokens.ink2} onPress={() => setAddingFund(false)} />
           </>
         ) : (
-          <Pressable onPress={() => setAddingFund(true)} style={{ paddingVertical: 6 }}>
-            <Text style={{ color: tokens.brand, fontWeight: '700' }}>+ Add a bucket</Text>
-          </Pressable>
+          <TextLink label="+ Add a bucket" onPress={() => setAddingFund(true)} />
         )}
       </Card>
 
       <Card>
         <CardTitle title="Recent movement" />
         {movements.length === 0 ? (
-          <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>No movements yet.</Text>
+          <Text style={[type.footnote, { color: tokens.ink2, marginTop: space.xs }]}>No movements yet.</Text>
         ) : (
-          movements.slice(0, 15).map((mv) => <MovementRow key={mv.id} mv={mv} funds={funds} currency={currency} dateFormat={dateFormat} />)
+          movements
+            .slice(0, 15)
+            .map((mv, i) => (
+              <MovementRow key={mv.id} mv={mv} funds={funds} currency={currency} dateFormat={dateFormat} separator={i > 0} />
+            ))
         )}
       </Card>
-      <View style={{ height: 24 }} />
     </ScrollView>
   );
 }
@@ -262,11 +273,13 @@ function MovementRow({
   funds,
   currency,
   dateFormat,
+  separator,
 }: {
   mv: SavingsFundMovement;
   funds: SavingsFund[];
   currency: Parameters<typeof formatMoney>[1];
   dateFormat: Parameters<typeof formatDate>[1];
+  separator?: boolean;
 }) {
   const { tokens } = useTheme();
   const fundName = funds.find((f) => f.id === mv.fund_id)?.name ?? 'Bucket';
@@ -283,16 +296,29 @@ function MovementRow({
           ? `${fundName} → pool`
           : `Adjustment · ${fundName}`;
   return (
-    <View style={[styles.moveRow, { borderTopColor: tokens.line }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: tokens.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-        <Text style={{ color: tokens.ink3, fontSize: 12.5, marginTop: 2 }}>
+    <View
+      style={[
+        styles.moveRow,
+        separator ? { borderTopColor: tokens.line, borderTopWidth: hairline } : null,
+      ]}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[type.callout, { color: tokens.ink, fontWeight: '600' }]} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[type.footnote, { color: tokens.ink2, marginTop: 1 }]}>
           {formatDate(mv.created_at.slice(0, 10), dateFormat)}
           {mv.movement_type === 'withdrawal' && !isSpend && mv.reason ? ` · “${mv.reason}”` : ''}
           {isSpend ? ' · bucket-paid expense' : ''}
         </Text>
       </View>
-      <Text style={{ color: mv.movement_type === 'allocation' ? tokens.brand : tokens.ink, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+      <Text
+        style={[
+          type.callout,
+          tabular,
+          { color: mv.movement_type === 'allocation' ? tokens.brand : tokens.ink, fontWeight: '600' },
+        ]}
+      >
         {mv.amount_cents >= 0 ? '+' : '−'}
         {formatMoney(Math.abs(mv.amount_cents), currency)}
       </Text>
@@ -387,7 +413,7 @@ function BucketDetail({
   };
 
   return (
-    <View style={{ marginTop: 12 }}>
+    <View style={{ marginTop: space.md }}>
       <View style={{ alignItems: 'flex-end' }}>
         <OverflowMenu
           items={[
@@ -403,46 +429,34 @@ function BucketDetail({
         />
       </View>
       <View style={[styles.moveBox, { backgroundColor: tokens.surface2 }]}>
-        <View style={styles.segRow}>
-          <Pressable
-            onPress={() => setMode('allocate')}
-            style={[styles.segBtn, { backgroundColor: mode === 'allocate' ? tokens.surface : 'transparent' }]}
-          >
-            <Text style={{ color: mode === 'allocate' ? tokens.ink : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-              Move in (pool → bucket)
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setMode('release')}
-            style={[styles.segBtn, { backgroundColor: mode === 'release' ? tokens.surface : 'transparent' }]}
-          >
-            <Text style={{ color: mode === 'release' ? tokens.ink : tokens.ink2, fontWeight: '700', fontSize: 13 }}>
-              Move out (bucket → pool)
-            </Text>
-          </Pressable>
-        </View>
-        <Text style={{ color: tokens.ink2, fontSize: 12.5, marginTop: 8 }}>
+        <SegControl
+          options={['Pool → bucket', 'Bucket → pool'] as const}
+          value={mode === 'allocate' ? 'Pool → bucket' : 'Bucket → pool'}
+          onChange={(v) => setMode(v === 'Pool → bucket' ? 'allocate' : 'release')}
+        />
+        <Text style={[type.footnote, tabular, { color: tokens.ink2, marginTop: space.md, marginBottom: 6 }]}>
           Available: {formatMoney(max, currency)}
         </Text>
-        <TextInput
-          placeholder="Amount"
-          placeholderTextColor={tokens.ink3}
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-          style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
-        />
-        {reasonRequired ? (
-          <TextInput
-            placeholder="Reason (required — why is this money leaving the bucket?)"
-            placeholderTextColor={tokens.ink3}
-            value={reason}
-            onChangeText={setReason}
-            style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]}
+        <View style={{ gap: space.sm }}>
+          <TextField
+            amount
+            placeholder="Amount"
+            value={amount}
+            onChangeText={setAmount}
+            keyboardType="decimal-pad"
+            style={{ backgroundColor: tokens.surface }}
           />
-        ) : null}
+          {reasonRequired ? (
+            <TextField
+              placeholder="Reason (required — why is this money leaving the bucket?)"
+              value={reason}
+              onChangeText={setReason}
+              style={{ backgroundColor: tokens.surface }}
+            />
+          ) : null}
+        </View>
         {cents != null && cents > max ? (
-          <Text style={{ color: tokens.danger, fontSize: 13, marginTop: 6 }}>
+          <Text style={[type.footnote, { color: tokens.danger, marginTop: space.sm }]}>
             That&apos;s more than the {mode === 'allocate' ? 'pool' : 'bucket'} holds.
           </Text>
         ) : null}
@@ -455,11 +469,13 @@ function BucketDetail({
         <InfoTip text="Spending from a bucket happens in the Add sheet (“Pay from savings?”) — it writes one linked transaction + movement pair." />
       </View>
 
-      <Text style={[styles.fieldLabel, { color: tokens.ink2 }]}>Movement history</Text>
+      <FieldLabel>Movement history</FieldLabel>
       {movements.length === 0 ? (
-        <Text style={{ color: tokens.ink3, fontSize: 13, marginTop: 6 }}>No movements for this bucket yet.</Text>
+        <Text style={[type.footnote, { color: tokens.ink2 }]}>No movements for this bucket yet.</Text>
       ) : (
-        movements.map((mv) => <MovementRow key={mv.id} mv={mv} funds={[fund]} currency={currency} dateFormat={dateFormat} />)
+        movements.map((mv, i) => (
+          <MovementRow key={mv.id} mv={mv} funds={[fund]} currency={currency} dateFormat={dateFormat} separator={i > 0} />
+        ))
       )}
 
       {renaming ? (
@@ -468,17 +484,17 @@ function BucketDetail({
             label="Rename bucket"
             info={`The target (${fund.target_pct ?? '—'}% of total saved) is set when the bucket is created.`}
           />
-          <TextInput value={newName} onChangeText={setNewName} style={[styles.input, { color: tokens.ink, borderColor: tokens.line, backgroundColor: tokens.surface }]} />
+          <TextField value={newName} onChangeText={setNewName} />
           <PrimaryButton label="Save bucket name" onPress={rename} />
-          <Pressable
+          <TextLink
+            label="Cancel"
+            align="center"
+            color={tokens.ink2}
             onPress={() => {
               setNewName(fund.name);
               setRenaming(false);
             }}
-            style={{ alignSelf: 'center', paddingVertical: 8 }}
-          >
-            <Text style={{ color: tokens.ink2, fontSize: 13, fontWeight: '700' }}>Cancel</Text>
-          </Pressable>
+          />
         </>
       ) : null}
     </View>
@@ -486,15 +502,16 @@ function BucketDetail({
 }
 
 const styles = StyleSheet.create({
-  bucketName: { fontSize: 15, fontWeight: '700' },
-  bucketTop: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  container: { padding: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginTop: 14 },
-  input: { borderRadius: 10, borderWidth: 1, fontSize: 15, marginTop: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 },
-  moveBox: { borderRadius: 12, marginTop: 4, padding: 12 },
-  moveRow: { borderTopWidth: 1, flexDirection: 'row', gap: 10, paddingVertical: 10 },
-  segBtn: { alignItems: 'center', borderRadius: 8, flex: 1, paddingVertical: 8 },
-  segRow: { flexDirection: 'row', gap: 4 },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  bucketTop: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  // Bottom padding clears the floating material tab bar.
+  container: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: 112 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md },
+  moveBox: { borderRadius: radius.card, marginTop: space.xs, padding: space.lg },
+  moveRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.md,
+    minHeight: 44,
+    paddingVertical: space.md,
+  },
 });
